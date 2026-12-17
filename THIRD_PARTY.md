@@ -29,3 +29,9 @@ ydoc extraction utility from CTAN under their respective LaTeX Project Public
 Licenses. These downloaded files remain in an ignored local vendor cache.
 sources/algorithm-template.json pins their archives; fetch_algorithm_template.py
 reconstructs the cache. No publisher artwork or manuscript prose is redistributed.
+
+The draft GitHub release also preserves the original public c-lasso PR60
+source archive, including its upstream MIT license. GitHub repackaged the
+same file tree after the benchmark, changing the compressed archive checksum.
+The preserved asset retains the exact bytes used for the numerical audit.
+It is separate from the Python distributions and Git source tree.

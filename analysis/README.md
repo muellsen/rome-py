@@ -391,7 +391,7 @@ combined result, with independent checks of all selected fits.
 
 ### Frozen paper display archive
 
-The release `jcgs-draft-2026-12-17` supplies `paper-results.zip`. From the
+The release `jcgs-draft-2026-12-17.1` supplies `paper-results.zip`. From the
 matching checkout, `python analysis/paper_archive.py rebuild` verifies
 its source and data checksums, regenerates all eight figures and checks
 that every table matches. The archive is expected in `dist/`. The command
@@ -405,3 +405,9 @@ For optional AMP recomputation in a fresh checkout, copy
 the checksum-matched source at its declared `local_copy` path. The original
 machine-local registry and unpublished source are not distributed. Archived
 AMP numerical results can be displayed without those inputs.
+
+The PR60 source fetch checks the original archive checksum. If GitHub's
+upstream endpoint returns repackaged bytes, it uses the byte-identical
+reference archive preserved in the draft release. Both downloads must pass
+the same original checksum. We verified that the repackaged upstream archive
+has the same complete file tree as the benchmark snapshot.

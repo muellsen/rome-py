@@ -460,7 +460,7 @@ library; the repository contains the research workflow.
 
 ### Current manuscript and frozen figure inputs
 
-The [JCGS draft release](https://github.com/muellsen/rome-py/releases/tag/jcgs-draft-2026-12-17)
+The [JCGS draft release](https://github.com/muellsen/rome-py/releases/tag/jcgs-draft-2026-12-17.1)
 contains the current manuscript PDF and `paper-results.zip`. The archive
 contains the saved numerical inputs for every paper figure and table, with
 checksums. It excludes unpublished AMP source and raw third-party data.
@@ -468,7 +468,7 @@ To rebuild the displays from a checkout of the release tag:
 
 ```bash
 python -m pip install ".[research]"
-gh release download jcgs-draft-2026-12-17 --pattern paper-results.zip --dir dist
+gh release download jcgs-draft-2026-12-17.1 --pattern paper-results.zip --dir dist
 python analysis/paper_archive.py rebuild
 ```
 
