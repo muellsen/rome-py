@@ -44,7 +44,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install ".[research]"
+      - run: python -m pip install ".[research]" pandas
       - run: python analysis/fetch_classo_pr60.py
       - run: python analysis/audit_r4_pr60.py
       - uses: actions/upload-artifact@v4
