@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "rome-py"
 version = "0.0.1"
-description = "Concomitant Huber regression with coordinate descent"
+description = "Fixed-scale and concomitant Huber regression with lasso and elastic net"
 requires-python = ">=3.10"
 readme = "README.md"
 license = "GPL-3.0-only"

@@ -1,0 +1,8 @@
+{
+  "seed": 20261006,
+  "folds": 5,
+  "positions_per_interval": 23,
+  "tolerance": 1e-07,
+  "gap_tolerance": 1e-07,
+  "grid_duplicate_tolerance": 1e-12
+}

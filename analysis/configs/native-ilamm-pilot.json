@@ -1,0 +1,22 @@
+{
+  "replication": 0,
+  "seed": 20261104,
+  "folds": 3,
+  "native_penalty": "Lasso",
+  "native_penalty_points": 30,
+  "native_threshold_points": 5,
+  "native_cv_tolerance": 0.001,
+  "native_cv_max_iterations": 500,
+  "native_fit_tolerance": 1e-8,
+  "native_fit_max_iterations": 10000,
+  "timing_repeats": 5,
+  "phi0": 0.001,
+  "gamma": 1.5,
+  "intercept": false,
+  "python_tolerance": 1e-9,
+  "python_max_sweeps": 50000,
+  "support_tolerance": 1e-6,
+  "objective_gap_tolerance": 1e-6,
+  "coefficient_kkt_tolerance": 1e-5,
+  "scope": "One saved n=500,p=1000,t_1.5 dataset. Unchanged authors' code with explicit software-default CV grids and native contiguous folds. Integration pilot, not a reconstruction of the published simulation or a Concomitant CD performance comparison."
+}

@@ -1,0 +1,40 @@
+{
+  "seed": 20261104,
+  "n": 500,
+  "p": 1000,
+  "test_n": 1000,
+  "beta_nonzero_prefix": [
+    5,
+    -2,
+    0,
+    0,
+    3
+  ],
+  "replications": 10,
+  "student_df": 1.5,
+  "folds": 3,
+  "threshold_constants": [
+    0.5,
+    1,
+    1.5
+  ],
+  "penalty_points": 21,
+  "penalty_fraction_min": 0.01,
+  "rho": 1.345,
+  "a": 0.3550822741345242,
+  "cv_tolerance": 1e-05,
+  "final_tolerance": 1e-06,
+  "max_sweeps": 5000,
+  "scale_mm_steps": 8,
+  "check_every": 5,
+  "timing_repeats": 5,
+  "support_tolerance": 1e-06,
+  "intercept": false,
+  "standardize": false,
+  "threshold_rule": "tau=c_tau*SD_n(y)*sqrt(n/(log(p)*log(n))), using n_eff=n/log(p) and t=log(n)",
+  "penalty_rule": "21 logarithmic fractions from 1 to .01 of the training-only zero-coefficient score maximum, separately for each method and adaptive threshold",
+  "scope": "Selected Section 6.2 design, not reproduction of the paper's full phase-transition study. Explicit null-score penalty grid replaces the printed c_lambda rule.",
+  "timing": "Single-thread CPU. CV includes preparation, null scales and all candidate fits. Final fit median of five zero-coefficient starts, with compilation and independent audits excluded. Both methods share compiled exact coefficient kernel.",
+  "interpolation_tolerance": 1e-07,
+  "boundary": "LAD-lasso LP plus perspective primal-dual certificate at CV tolerance. Certified exact interpolators are continued to smaller penalties with scaled dual certificates. LP cost included in CV."
+}

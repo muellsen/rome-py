@@ -3,8 +3,10 @@ message: "Please cite this software and the methodological references in paper/r
 type: software
 title: "ROME for Python: fixed-scale and concomitant robust M-estimation"
 version: 0.0.1
-date-released: 2026-10-20
+date-released: 2026-12-17
 authors:
-  - name: "ROME for Python contributors"
+  - family-names: "Müller"
+    given-names: "Christian L."
 license: GPL-3.0-only
 abstract: "Research implementation of fixed-scale and concomitant sparse Huber regression."
+repository-code: "https://github.com/muellsen/rome-py"

@@ -22,6 +22,14 @@ for estimate in (False,True):
 for method in ('mm','exact','prox'):
     fast=FastHuberCD(penalty=.25,initial_scale=1.,scale_update=method).fit(X,y)
     if not fast.converged_:raise RuntimeError('Installed scale strategy failed: '+method)
+for estimate in (False,True):
+    for alpha in (0.,.5):
+        elastic=FastHuberCD(penalty=.25,alpha=alpha,estimate_scale=estimate,
+                           initial_scale=1.).fit(X,y)
+        if not elastic.converged_ or not np.isfinite(elastic.predict(X)).all():
+            raise RuntimeError('Installed elastic-net smoke check failed')
 path=huber_path(X,y,[.5,.35,.25])
 if path.status!=['converged']*3:raise RuntimeError('Installed path smoke check failed')
+elastic_path=huber_path(X,y,[.5,.35,.25],alpha=.5)
+if elastic_path.status!=['converged']*3:raise RuntimeError('Installed elastic-net path failed')
 print('Installed wheel passed:',importlib.metadata.version('rome-py'),module)

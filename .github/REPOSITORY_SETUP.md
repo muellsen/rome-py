@@ -23,7 +23,7 @@ Run `python analysis/export_submission.py` to audit and create the source-only
 GitHub ZIP. Package builds contain the numerical library and public interface;
 research sources are distributed through the repository.
 
-The repository starts private. Before public release, finalize citation authors
-and review the manuscript and research artifacts. PyPI publication is separate.
+The repository is public. The JCGS draft release includes the current manuscript
+and a checksum-verified display archive. PyPI publication is separate.
 
 Naming reference: https://packaging.python.org/en/latest/specifications/name-normalization/

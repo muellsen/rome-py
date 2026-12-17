@@ -5,6 +5,16 @@ description: Audit or benchmark c-lasso concomitant Huber R4 against an unconstr
 
 # c-lasso R4
 
+Submission baseline selected by the user on 2026-11-29: c-lasso PR60,
+merged revision d22da8d5ea54eb499de2fce82fa6c0e1f0c2dcc0. The exact
+archive URL and checksum are recorded in sources/classo-pr60.json.
+Historical 1.0.11 results remain historical and must not be relabeled PR60.
+Reaudit the prepared path and DR adapters against this source before timing.
+In particular, PR60 includes a different DR stopping rule, so the old
+source-replacement common-stop adapter is not portable. Regenerate the R4
+scaling and trajectory results with common objective checks in an isolated
+environment. Do not modify the shared installed c-lasso to satisfy old tests.
+
 Sources: https://github.com/Leo-Simpson/c-lasso and
 https://c-lasso.readthedocs.io/en/latest/description.html.
 Inspect classo/solve_R4.py, solve_R3.py, compact_func.py, and solver.py in the

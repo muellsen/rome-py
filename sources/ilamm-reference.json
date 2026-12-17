@@ -1,0 +1,9 @@
+{
+  "repository": "https://github.com/XiaoouPan/ILAMM",
+  "commit": "74398b6ca5d64a21f64d72ff0f6f38e31681b743",
+  "archive_sha256": "cb3e83d591b6b64aa85d40b5f88cea2bffb5a74f9e8757bc4ebee466e5992e79",
+  "role": "author-linked software calibration audit, not the numerical timing implementation",
+  "default_penalty": "logarithmic data-dependent score grid",
+  "default_threshold": "MAD of preliminary residuals times sqrt(n/log(nd))",
+  "scope": "These software defaults differ from the formula printed in Section 6.1."
+}

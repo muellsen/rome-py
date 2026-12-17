@@ -22,7 +22,9 @@ make revision-r4
 make adahuber-reference adahuber-comparison
 make optimized-cv
 make optimized-figures
-make pdf manuscript
+make riboflavin
+make adaptive-huber-example
+make figures pdf manuscript
 ```
 
 - **ROME comparison:** `figure1_complete.py` runs the four original designs,
@@ -35,25 +37,29 @@ make pdf manuscript
   Path-Alg and Douglas–Rachford at matched objective normalization and common
   accuracy requirements. Prepared solve, setup, and total times are separate.
   Read [the R4 audit](classo-r4-audit.md) before interpreting the comparison.
-- **Prediction:** `optimized_real_parallel.py` runs ten outer holdouts and
+- **Glass prediction:** `optimized_real_parallel.py` retains the historical ten outer holdouts and
   five-fold inner CV on glass and B. subtilis, using separate model-specific
   null anchors. Filtering and transformations use only the relevant training
-  fold. Both fixed-scale and concomitant models retain an unpenalized intercept.
-- **Assembly:** `optimized_assemble.py` reads saved results to produce manuscript
-  figures and tables; `render_optimized.py` verifies their provenance and records
-  the rendered output. See [the full protocol](revision-protocol.md).
+  fold. The current manuscript uses its glass results. The current riboflavin
+  analysis is produced separately by `make riboflavin`, as described below.
+- **Assembly:** `optimized_assemble.py` assembles numerical tables.
+  `paper_figures.py` regenerates all eight current manuscript figures from
+  verified saved results. `render_optimized.py` checks both numerical and
+  figure provenance and records the rendered output. See [the full protocol](revision-protocol.md).
 
 The optional AMP comparison requires separately supplied unpublished source
-materials; they are not redistributed. It compares the matched B. subtilis
-problem instance, with the source's 500-gene correlation filter and parameter
-mapping, rather than adding another prediction method to the CV experiment.
+materials; they are not redistributed. The current application runs training-only five-fold cross-validation on
+decorrelated B. subtilis data, then fits AMP and Concomitant CD at the same
+selected objective. Earlier preset-penalty AMP outputs remain archived.
 
 ```bash
 make optional-amp-check
 make amp
 make revision-amp
 make optimized-figures
-make pdf manuscript
+make riboflavin
+make adaptive-huber-example
+make figures pdf manuscript
 ```
 
 ## Additional diagnostics
@@ -143,3 +149,259 @@ selected ROME dataset at three penalties. The native routine is not labeled
 a solver for the matched perspective objective. All returned solutions,
 quality diagnostics, loaded-input timings and untimed trajectories are saved.
 See [the audit and exact timing scope](adahuber-audit.md).
+
+## Rebuilding the current figures
+
+```bash
+make figures                      # all main-text and supplementary figures
+make pdf manuscript               # figures, verified PDF, verified HTML
+```
+
+The `figures` prerequisite runs once when both document targets are requested
+in one make invocation. No estimation, random resampling, or timing is performed
+by the figure generator. To reproduce the numerical results first, use the
+experiment commands above. The optional AMP source remains a separately supplied
+input to that experiment.
+
+The shared design settings are in `analysis/configs/figures.json`. Every figure
+is exported as vector PDF and 300-dpi PNG to `analysis/outputs/paper-figures/`.
+The sidecar `provenance.json` records the generator and configuration hashes,
+all plotted numerical inputs, their upstream manifests, and output hashes.
+Missing or changed numerical dependencies stop generation. Missing or changed
+figure dependencies stop the document build. Archived experiment figures are
+preserved with their original numerical manifests.
+
+| Output | Numerical driver | Saved input |
+|:--|:--|:--|
+| `rome-timing` | `figure1_complete.py`, `figure1_accuracy.py` | Full 360-dataset timing and accuracy summaries |
+| `r4-scaling` | `revision_r4.py` | Scaling records with common-accuracy indicators |
+| `r4-trajectory` | `revision_r4.py` | Saved coefficient and scale trajectories |
+| `real-data` | `optimized_real_parallel.py` | First glass outer split, inner-fold losses and test predictions |
+| `adaptive-agreement` | `adahuber_benchmark.py` | Coefficients, scales, reference fits and repeated CPU times |
+| `adaptive-trajectory` | `adahuber_benchmark.py` | Saved reference-CD and matched-adaptation trajectories |
+| `riboflavin` | `riboflavin_application.py` | Training-only CV, selected genes, and common CD/AMP predictions |
+
+The generator uses the same accurate repetitions for all three scaling curves.
+Timing bars show their full range, rather than uncertainty across independent
+simulations. Figure 1 retains means and standard deviations over the ten
+independent datasets per setting. The prediction bands describe variation
+across the saved five validation folds. Neither convergence figure interprets
+iteration counts as equivalent computational work across methods.
+
+## Current riboflavin application
+
+`make riboflavin` runs `riboflavin_application.py` using the explicit defaults
+in `analysis/configs/riboflavin.json`. It makes a 57/14 training/test split,
+fitting the 500-gene correlation filter and all transformations only on the
+relevant training observations, including separately within each inner fold.
+There is no additionally optimized intercept after mean centering.
+
+The fixed-scale model selects minimum pooled five-fold validation MSE. The
+common Concomitant CD/AMP comparison selects the lowest-error CV fraction for
+which AMP attains the same positive-scale, nonzero-support final training
+solution. Failed candidates and full fold diagnostics are saved. Held-out
+responses do not enter selection. The support fraction calibrates AMP and is
+excluded from the reported prepared-fit CPU time. This selects one estimator
+computed by two algorithms, rather than two independently tuned models.
+
+Outputs under `analysis/outputs/riboflavin-application/` include the summary,
+all CV losses, fold and outer indices, retained genes, transformations, final
+coefficients and predictions, repeated timing/accuracy records, AMP history,
+and provenance. The source registry checks the supplied AMP solver checksum.
+`paper_figures.py` regenerates the riboflavin figure and both tables from these
+outputs. The old repeated riboflavin prediction and preset-penalty AMP outputs
+are retained as historical experiments and are no longer used in the paper.
+
+All displayed method names come from `method_labels` in
+`analysis/configs/figures.json`. The canonical name is **Concomitant CD**.
+Fixed-scale comparators are **Fixed-scale CD (Python)** and
+**Fixed-scale CD (R/C)**. Table formatting uses method rows and numerical
+columns with explicit units. Success-count columns are omitted from the
+manuscript, while all accuracy and convergence records remain in the outputs.
+
+## Adaptive-Huber example
+
+`make adaptive-huber-example` runs the small Section 6.1 design from Sun,
+Zhou and Fan (2020), using `analysis/configs/adaptive-huber-example.json`.
+The ten-replication pilot compares the paper's three-fold-CV threshold rule,
+Concomitant CD without a coefficient penalty, and OLS on Gaussian, t(1.5),
+and log-normal errors. Both Huber estimates use the same Python kernel.
+This isolates threshold/scale rules and is not a reproduction of the paper's
+LAMM timing or its 100-replication Table 1. Tuning time is recorded separately.
+The supplied PDF is registered by checksum in `sources/adaptive-huber.json`.
+Numerical results and a provenance sidecar are written under
+`analysis/outputs/adaptive-huber-example/`. `make figures` generates the
+Section 4.3 comparison table from those results.
+
+`make adaptive-huber-highdim` runs the selected Section 6.2 sparse design
+from Sun, Zhou and Fan (2020). Both methods select penalties by three-fold
+CV, with additional threshold selection for Adaptive Huber (CV). Ten
+replications, all candidate diagnostics, data, fold assignments and final
+coefficients are saved in `outputs/adaptive-huber-highdim/` with provenance.
+`make figures` generates the Section 4.3.2 table and findings from these results.
+
+The high-dimensional CV path includes certified zero-scale solutions via
+the package boundary LAD-lasso LP. When a certified solution interpolates
+the training response, the same minimum-l1 interpolator is continued to
+smaller penalties with its dual certificate scaled by the penalty ratio.
+Boundary LP costs are included in tuning time.
+
+Figure 1 reports Huber CPU time: total prepared-path CPU minus the separately
+recorded LAD-lasso boundary CPU, subtracted for each dataset before computing
+means and standard deviations. Internal Huber checks and remaining path
+bookkeeping remain included. The supplementary `rome-lad-timing` figure shows
+boundary CPU separately on a linear axis, retaining zero times. Per-case
+and aggregate times are exported as `paper-figures/rome-timing-components.json`
+and `paper-figures/rome-timing-components.tsv`, with hashes in the figure
+provenance sidecar. No fits, path points or datasets are dropped or rerun.
+
+All manuscript figures share the method palette, markers and line styles in
+`analysis/configs/figures.json`. Method colors use black, blue, vermillion,
+green and reddish purple. Line styles and marker shapes also identify the
+methods. Figure 3 coefficient traces use the separate `coefficient_colors`,
+`coefficient_line_styles` and `coefficient_markers` settings, consistently
+across the two upper panels. They do not reuse the method-color mapping.
+
+`experimental-procedures.md` audits the data, dimensions, preprocessing,
+tuning, refitting and evaluation protocols used in Sections 4 and 5,
+including the common pooled CV criterion and the AMP eligibility restriction.
+
+### Pinned c-lasso PR60 comparison
+
+`make revision-r4-pr60` audits the prepared adapter against native calls,
+then repeats the moderate R4 scaling and coefficient/scale trajectory
+experiments. The source archive in `sources/classo-pr60.tar.gz` must match
+`sources/classo-pr60.json`. The loader verifies its checksum and imports an
+isolated extracted source tree, without changing installed packages.
+The path adapter caches PR60's auxiliary R1 state with its default zero
+Gram correction. DR retains native PR60 residual stopping. All returned
+estimates undergo the common coefficient, scale and objective checks.
+Setup, prepared solve and total times are recorded separately. Current
+paper figures use `outputs/revision-r4-pr60/`. Historical
+`outputs/revision-r4/` results remain archived and are not PR60 results.
+The reported DR tolerance is `1e-9`, with its native stopping equation and
+5000-iteration limit. The initial `1e-7` run is retained separately in
+`outputs/revision-r4-pr60-tol1e-7/`, including every estimate outside the
+common objective tolerance. The driver exposes `--dr-tol` and
+`--output-name` for separately recorded sensitivity runs.
+
+### Riboflavin prediction and revised AMP
+
+`make riboflavin-prediction` verifies and reuses the saved training-only folds,
+preprocessing and CV predictions, then refits fixed and concomitant models
+at their separate minimum-CV penalties without an AMP restriction. It also
+tests the checksum-pinned revised penalty-based AMP routine at that
+concomitant penalty and at the historical common penalty. The latter is a
+separate numerical comparison. AMP no longer receives a CD support target.
+The source registry documents zero initialization and the absence of
+executable damping. The full-state damping theorem establishes local
+attraction, not convergence from zero. Current prediction figures use
+`outputs/riboflavin-prediction/`; older matched-model prediction outputs
+remain archived.
+
+### Adaptive Huber calibration
+
+`make adaptive-huber-calibrated` reproduces the Section 6.1 calibration
+printed on page 260 of the supplied Sun--Zhou--Fan article, including the
+3-by-3 constants and training-fold recalibration. Its increasing printed
+penalty differs from the decreasing order in Theorem 3. The driver records
+a reciprocal-scaling sensitivity separately rather than silently changing
+the formula. It uses the same saved ten high-dimensional datasets, folds
+and Concomitant CD fits. `analysis/audit_adaptive_calibration.py` verifies
+all 30 existing low-dimensional thresholds and independently checks the
+fixed-threshold convex fits. Source and archive checksums are recorded.
+Current tables distinguish printed and reciprocal calibrations. Timings
+measure our shared compiled coefficient implementation, not original LAMM.
+
+### Current Adaptive Huber software-grid comparison
+
+`make adaptive-huber-software` supersedes the printed/reciprocal calibration
+experiment for the paper. It uses the author-linked I-LAMM default grid
+constructions: 30 logarithmic penalties, five residual-MAD threshold factors,
+and preliminary three-fold Lasso selection. The penalty family is explicitly
+Lasso, whereas the native package defaults to SCAD. Our common outer CV folds,
+training-only recalibration and compiled coefficient implementation are stated
+in the manuscript. All preliminary calibration work is included in tuning
+CPU time. Original native I-LAMM runtime is not claimed. The earlier printed
+and reciprocal experiments remain archived, without an interpretation of the
+paper/software difference. `audit_adaptive_software.py` checks exported R
+defaults, grid endpoints, threshold factors and the preliminary convex objective.
+
+### Completed extended riboflavin CV
+
+`make riboflavin-extended` is the current prediction workflow. It preserves
+the saved split, folds and training-only transformations, extends both grids
+from 21 to 81 positions down to 0.001 of the null maximum, and uses the
+optimized MM coefficient routine with safeguarded Newton polishing. Every
+fold fit must pass the original-objective primal-dual gap check. Zero-scale
+fits use the certified LAD solver. A separate cold-start audit checks both
+selected penalties and their neighbors at tighter tolerances. Current figure
+inputs are `outputs/riboflavin-prediction-extended/`. Earlier outputs remain
+archived and are not overwritten. Figure generation refuses incomplete CV
+curves. Fold checkpoints retain coefficients, scales, losses and diagnostics.
+
+`make riboflavin-refined` additionally checks local penalty-grid resolution.
+It adds 40 distinct positions around the initial minima, shared by both
+methods. The 121-position grid is the current manuscript input, under
+`outputs/riboflavin-prediction-refined/`. All folds and preprocessing remain
+unchanged. A separate cold-start tolerance audit covers both refined minima
+and their immediate neighbors.
+
+### Original Adaptive Huber code
+
+The high-dimensional comparison now uses the authors' native I-LAMM
+implementation under an explicitly specified software protocol. This does
+not reconstruct the original simulation scripts. The low-dimensional
+comparison remains a declared Python implementation of the paper's
+calibration. Primary-source checks are recorded in
+`adaptive-huber-publication-audit.md`.
+
+### Native authors' Adaptive Huber integration pilot
+
+`make native-ilamm-pilot` installs unchanged I-LAMM from the checksum-pinned
+source revision in `sources/ilamm-reference.json`, then runs native three-fold
+CV on one saved high-dimensional dataset. The explicit configuration is
+`configs/native-ilamm-pilot.json`. We select the Lasso option and use the
+authors' software grid constructions, with native contiguous folds. This is
+a declared available-code comparison, not a reconstruction of the published
+simulation. The pilot checks the selected fixed-threshold fit against the
+package's independent Python coefficient solver at the same penalty and
+threshold. It does not compare the two different estimators' scale estimates.
+
+Outputs in `outputs/native-ilamm-pilot/` retain native grids, CV scores, fold
+assignments, coefficients, parameter values, independent optimality checks
+and provenance. Native CV CPU includes preliminary calibration and its final
+refit. A tighter-tolerance final fit is timed separately. R startup, source
+compilation, file I/O and independent validation are outside these timers.
+This one-dataset pilot does not supply replacement manuscript table entries.
+
+### Ten-dataset native comparison
+
+`make native-adaptive-comparison` runs the ten saved high-dimensional datasets
+with native I-LAMM and Concomitant CD on identical native contiguous folds.
+The configuration is `configs/native-adaptive-comparison.json`. Native grids
+are constructed on the complete sample, as in the authors' routine.
+Concomitant CD computes its null anchor on each training fold. Selection CPU
+includes calibration, CV and an initial selected refit for both methods.
+Five cold final fits are timed separately. The verified native pilot supplies
+the unchanged native result for dataset zero. Per-dataset checkpoints,
+solutions, diagnostics and provenance are under
+`outputs/native-adaptive-comparison/`. Table 2 reads only the completed
+combined result, with independent checks of all selected fits.
+
+### Frozen paper display archive
+
+The release `jcgs-draft-2026-12-17` supplies `paper-results.zip`. From the
+matching checkout, `python analysis/paper_archive.py rebuild` verifies
+its source and data checksums, regenerates all eight figures and checks
+that every table matches. The archive is expected in `dist/`. The command
+refuses to overwrite changed local result files. We validate this route in
+a separate clean source copy, without private AMP inputs or downloaded
+papers. Full experiment reruns remain separate from this display rebuild.
+The manual GitHub Actions paper-figures job exercises the same command.
+
+For optional AMP recomputation in a fresh checkout, copy
+`sources/amp-revision.public.json` to `sources/amp-revision.json` and supply
+the checksum-matched source at its declared `local_copy` path. The original
+machine-local registry and unpublished source are not distributed. Archived
+AMP numerical results can be displayed without those inputs.

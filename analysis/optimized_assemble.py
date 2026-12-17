@@ -24,7 +24,7 @@ def historical_timing(draft=False):
     for ax,design in zip(axes.flat,data['configuration']['designs']):
         groups=[[r for r in rows if r['design']==design and r['n']==n and r['p']==p] for n,p in dims]
         counts=[sum(r['joint']['complete'] for r in group) for group in groups]
-        for method,label,offset,color in [('rome','ROME: native returns',-.08,'C0'),('joint','Earlier MM: certified paths',.08,'C1')]:
+        for method,label,offset,color in [('rome',r'$\mathtt{rome}$: native returns',-.08,'C0'),('joint','Earlier MM: certified paths',.08,'C1')]:
             yy=np.full(len(dims),np.nan);sd=np.full(len(dims),np.nan)
             for position,group in enumerate(groups):
                 eligible=[r for r in group if r[method]['complete']]
@@ -53,18 +53,18 @@ def historical_timing(draft=False):
     pending='**Interim run:** ' if len(rows)!=360 else ''
     native=sum(r['rome']['complete'] for r in rows)
     text=(f"{pending}**Earlier MM baseline, not the current three-option comparison.** "
-          f"All {len(rows)} planned paths were attempted. Native ROME returned all 100 penalties "
+          f"All {len(rows)} planned paths were attempted. Native `rome` returned all 100 penalties "
           f"in {native} paths; the earlier concomitant MM implementation certified all 100 in "
           f"{complete}. The other returns comprise "
           +', '.join(f"{count} "+{'max_iter':'paths reaching the per-penalty sweep limit','path_wall_budget':'paths reaching the path time limit'}.get(label,label) for label,count in statuses.items() if label!='converged')
           +f". In {no_joint_cells} of the 36 design/size cells, no joint path completed. "
-          "The revised figure retains all available native ROME timings and marks those failed joint cells with red crosses. "
+          "The revised figure retains all available native `rome` timings and marks those failed joint cells with red crosses. "
           "A cross denotes a failed full path, not a CPU-time observation; each tick reports the joint completion count. "
           "Joint times summarize complete paths only, whereas native times use all returned paths. "
           "These are descriptive completion-conditioned curves, not paired speed-ratio estimates. "
           "The records do not establish uniform speed parity or describe the performance of the newer scale options.\n")
     (DEST/'timing-findings.qmd').write_text(text)
-    lines=['| Design | Native ROME returns | Joint certified paths | Sweep limit | Time limit |',
+    lines=['| Design | Native `rome` returns | Joint certified paths | Sweep limit | Time limit |',
            '|:--|--:|--:|--:|--:|']
     for design in data['configuration']['designs']:
         rr=[r for r in rows if r['design']==design]
@@ -91,7 +91,7 @@ def timing(draft=False):
     for ax,design in zip(axes.flat,data['configuration']['designs']):
         groups=[[r for r in rows if r['design']==design and r['n']==n and r['p']==p] for n,p in dims]
         for method,label,offset,color,marker in [
-            ('rome','ROME (R/C), fixed scale',-.12,'C0','o'),
+            ('rome',r'$\mathtt{rome}$ (R/C), fixed scale',-.12,'C0','o'),
             ('fixed','Python CD, fixed scale',0.,'C2','s'),
             ('joint','Python CD, concomitant',.12,'C1','D')]:
             means=[];sd=[]
@@ -125,10 +125,10 @@ def timing(draft=False):
           f"A feasible-dual normalized objective gap at most $10^{{-4}}$ holds throughout {gap_count}/360 joint paths. "
           f"The largest recorded joint path gap is {max(gaps):.3g}. "
           "Hollow Python markers identify cells containing at least one approximate path. "
-          "Native ROME retains its original iterate-change stopping rule and is not presented as jointly accuracy-matched. "
+          "Native `rome` retains its original iterate-change stopping rule and is not presented as jointly accuracy-matched. "
           "Historical truncated MM paths remain archived separately.\n")
     (DEST/'timing-findings.qmd').write_text(text)
-    lines=['| Design | ROME paths | Fixed Python certified points | Joint Python certified points | Joint gap $\\le10^{-4}$ points |',
+    lines=['| Design | `rome` paths | Fixed Python certified points | Joint Python certified points | Joint gap $\\le10^{-4}$ points |',
            '|:--|--:|--:|--:|--:|']
     for design in data['configuration']['designs']:
         rr=[r for r in rows if r['design']==design]

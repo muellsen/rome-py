@@ -2,7 +2,7 @@
 
 **Sparse robust M-estimation with fixed or jointly estimated scale.**
 
-ROME for Python implements exact coordinate descent for lasso-penalized Huber
+ROME for Python implements exact coordinate descent for elastic-net-penalized Huber
 regression and extends it to concomitant scale estimation using the
 Combettes–Müller perspective formulation. The fixed-scale algorithm follows
 Kim, Loh, and Basu's [ROME paper](https://arxiv.org/abs/2510.13715) and
@@ -12,7 +12,7 @@ The package provides fitted coefficients, an unpenalized intercept, predictions,
 regularization paths, and tools for training-only preprocessing and
 cross-validation. Both formulations use the same compiled coefficient updates;
 concomitant fitting adds an MM scale update. The repository also contains the
-Quarto manuscript and reproducible experiments for a short JCGS note.
+Quarto manuscript and reproducible experiments for a JCGS article.
 
 - [Problem formulations](#problem-formulations)
 - [Installation](#installation)
@@ -46,6 +46,16 @@ h_\rho(u)=
 \psi_\rho(u)=\mathrm{sign}(u)\min\{|u|,\rho\}.
 $$
 
+For a fixed mixing parameter $\alpha\in[0,1]$, we define
+
+$$
+R_\alpha(\beta)=\alpha\|\beta\|_1+\frac{1-\alpha}{2}\|\beta\|_2^2.
+$$
+
+The default `alpha=1` gives lasso, `alpha=0` gives ridge, and intermediate
+values give elastic net. The intercept is unpenalized. We hold `alpha` fixed
+during fitting and along each regularization path.
+
 ### Fixed-scale sparse Huber regression
 
 For a specified scale $s_0>0$, the package solves
@@ -54,22 +64,20 @@ $$
 \underset{b,\beta}{\min}\quad
 \frac{s_0}{n}\sum_{i=1}^{n}
 h_\rho\left(\frac{r_i(b,\beta)}{s_0}\right)
-+\lambda_0\|\beta\|_1.
++\lambda_0 R_\alpha(\beta).
 $$
 
-Multiplying by $s_0$ gives the equivalent ROME lasso objective
+Multiplying by $s_0$ gives the equivalent ROME elastic-net objective
 
 $$
 \underset{b,\beta}{\min}\quad
 \frac1n\sum_{i=1}^{n}h_\delta\left(r_i(b,\beta)\right)
-+\eta\|\beta\|_1,
++\eta R_\alpha(\beta),
 \qquad \delta=\rho s_0,\quad \eta=s_0\lambda_0.
 $$
 
 Use `estimate_scale=False` and `initial_scale=s0`. At $s_0=1$, the package's
-`penalty` equals the penalty $\eta$ in this ROME objective. The original ROME
-package also supports elastic-net penalties; this implementation currently
-supports the lasso penalty.
+`penalty` equals the penalty $\eta$ in this ROME objective. Both estimators accept a fixed `alpha` parameter for elastic-net fitting.
 
 ### Concomitant sparse Huber regression
 
@@ -79,7 +87,7 @@ $$
 \underset{b,\beta,\,\sigma\geq0}{\min}\quad
 \frac1n\sum_{i=1}^{n}\widetilde h_\rho
 \left(\sigma,r_i(b,\beta)\right)
-+a\sigma+\lambda_0\|\beta\|_1,
++a\sigma+\lambda_0 R_\alpha(\beta),
 $$
 
 where the closed perspective is
@@ -94,7 +102,7 @@ $$
 $$
 
 Use `estimate_scale=True`, the default. At $\sigma=0$, the objective reduces to
-LAD-lasso with loss $\rho\|y-b\mathbf{1}-X\beta\|_1/n$.
+LAD elastic net (LAD-lasso when `alpha=1`) with loss $\rho\|y-b\mathbf{1}-X\beta\|_1/n$.
 `FastHuberCD` can return a zero-scale solution after checking a perspective
 dual certificate; no positive scale floor is imposed.
 
@@ -103,6 +111,7 @@ The parameter correspondence is:
 | Mathematical quantity | Python parameter | Estimator default |
 |:--|:--|:--|
 | $\lambda_0$ | `penalty` | `0.05` |
+| $\alpha$ | `alpha` | `1.0` (lasso) |
 | $\rho$ | `rho` | `1.345` |
 | $a$ | `scale_penalty` | `0.5` |
 | Fixed scale $s_0$, or starting scale $\sigma^{(0)}$ | `initial_scale` | `None` (automatic initialization) |
@@ -323,6 +332,31 @@ Fit that filter separately within each CV training fold. The manuscript's
 B. subtilis comparison uses this training-only procedure for prediction; the
 matched AMP experiment uses the separate source-paper filtering protocol.
 
+## Fixed-alpha elastic net
+
+```python
+from rome_py import FastHuberCD
+from rome_py.path import huber_path
+
+model = FastHuberCD(penalty=0.05, alpha=0.5).fit(X_train, y_train)
+fixed = FastHuberCD(
+    penalty=0.05, alpha=0.5, estimate_scale=False, initial_scale=1.0,
+).fit(X_train, y_train)
+path = huber_path(X_train, y_train, [0.2, 0.1, 0.05], alpha=0.5)
+```
+
+For joint fitting, the ordinary Huber coefficient subproblem has lasso
+weight $\sigma\lambda_0\alpha$ and quadratic weight
+$\sigma\lambda_0(1-\alpha)$. The scale update is unchanged. The scalar
+coordinate derivative gains the constant slope
+$\sigma\lambda_0(1-\alpha)$. Both `HuberCD` and `FastHuberCD` use exact
+full cyclic sweeps for `alpha<1`, without the working-set and support-Newton
+shortcuts used by the lasso implementation. `check_every` and `newton_every`
+apply to the lasso acceleration, while elastic-net fits check every sweep.
+The existing lasso preprocessing/CV convenience functions remain lasso-only.
+For elastic-net CV, we fit the estimator within each training fold at a
+fixed `alpha` and select `penalty`.
+
 ## Optimization and numerical accuracy
 
 Coefficient updates minimize the scalar Huber-plus-lasso objective exactly.
@@ -378,12 +412,20 @@ objective values. With fixed scale, the scale optimality condition is not a
 stopping requirement, and the reported objective includes the constant
 $a s_0$ omitted from the fixed-scale formulation above.
 
-Version 0.0.1 supports dense arrays and lasso penalties. Sparse-matrix input,
-elastic-net penalties, equality constraints, and classification formulations
+Version 0.0.1 supports dense arrays and fixed-alpha elastic-net penalties.
+Sparse-matrix input, equality constraints, and classification formulations
 are not implemented. The earlier `concomitant_huber` imports remain compatible
 and refer to the same numerical implementation as `rome_py`.
 
 ## Research and reproducibility
+
+All current manuscript figures can be rebuilt from verified saved experiment
+outputs with `make figures`. The shared figure settings are recorded in
+`analysis/configs/figures.json`. `make pdf manuscript` regenerates the figures
+and checks their provenance before rendering. The experiment commands and
+figure-to-data mapping are documented in [the analysis workflow](analysis/README.md).
+The adaptive-Huber comparisons are generated by `make adaptive-huber-example`
+and `make adaptive-huber-highdim` before rebuilding the figures and manuscript.
 
 The main experiments compare:
 
@@ -415,6 +457,27 @@ papers, datasets, private AMP sources, numerical outputs, and generated
 manuscripts are excluded from Git. Some optional experiments require separately
 supplied unpublished materials. The source distribution and wheel contain the
 library; the repository contains the research workflow.
+
+### Current manuscript and frozen figure inputs
+
+The [JCGS draft release](https://github.com/muellsen/rome-py/releases/tag/jcgs-draft-2026-12-17)
+contains the current manuscript PDF and `paper-results.zip`. The archive
+contains the saved numerical inputs for every paper figure and table, with
+checksums. It excludes unpublished AMP source and raw third-party data.
+To rebuild the displays from a checkout of the release tag:
+
+```bash
+python -m pip install ".[research]"
+gh release download jcgs-draft-2026-12-17 --pattern paper-results.zip --dir dist
+python analysis/paper_archive.py rebuild
+```
+
+This regenerates eight figures and verifies every generated table against
+the frozen results. It does not rerun timed experiments. The
+[analysis guide](analysis/README.md) records the separate recomputation
+commands and optional inputs. The high-dimensional Adaptive Huber comparison
+uses native authors' I-LAMM code. The R4 comparison uses checksum-pinned
+c-lasso PR60. Historical c-lasso 1.0.11 tests remain separate.
 
 ## References
 

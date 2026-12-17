@@ -1,0 +1,49 @@
+{
+  "seed": 20261104,
+  "n": 500,
+  "p": 1000,
+  "test_n": 1000,
+  "beta_nonzero_prefix": [
+    5,
+    -2,
+    0,
+    0,
+    3
+  ],
+  "replications": 10,
+  "student_df": 1.5,
+  "folds": 3,
+  "threshold_constants": [
+    0.5,
+    1,
+    1.5
+  ],
+  "penalty_points": 21,
+  "penalty_fraction_min": 0.01,
+  "rho": 1.345,
+  "a": 0.3550822741345242,
+  "cv_tolerance": 1e-05,
+  "final_tolerance": 1e-06,
+  "max_sweeps": 5000,
+  "scale_mm_steps": 8,
+  "check_every": 5,
+  "timing_repeats": 5,
+  "support_tolerance": 1e-06,
+  "intercept": false,
+  "standardize": false,
+  "threshold_rule": "tau=c_tau*SD_n(y)*sqrt(n/(log(p)*log(n))), using n_eff=n/log(p) and t=log(n)",
+  "penalty_rule": "Printed Section 6.1: lambda=c_lambda*SD_n(y)*sqrt(n_eff/t), n_eff=n/log(p), t=log(n). Reciprocal scaling recorded only as a sensitivity audit.",
+  "scope": "Selected n=500,p=1000,t_1.5 design, ten saved replications. Exact printed Section 6.1 calibration with 3x3 CV constants. Concomitant results retained from the verified original shared-data experiment.",
+  "timing": "Single-thread CPU. CV includes preparation, null scales and all candidate fits. Final fit median of five zero-coefficient starts, with compilation and independent audits excluded. Both methods share compiled exact coefficient kernel.",
+  "interpolation_tolerance": 1e-07,
+  "boundary": "LAD-lasso LP plus perspective primal-dual certificate at CV tolerance. Certified exact interpolators are continued to smaller penalties with scaled dual certificates. LP cost included in CV.",
+  "penalty_constants": [
+    0.5,
+    1.0,
+    1.5
+  ],
+  "adaptive_calibrations": [
+    "printed",
+    "reciprocal_sensitivity"
+  ]
+}

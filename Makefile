@@ -35,9 +35,9 @@ convergence: optional-amp-check
 	$(PYTHON) analysis/rome_convergence.py
 tables:
 	$(PYTHON) analysis/assemble_tables.py
-manuscript:
+manuscript: figures
 	$(PYTHON) analysis/render_optimized.py html
-pdf:
+pdf: figures
 	$(PYTHON) analysis/render_optimized.py pdf
 
 .PHONY: audit-paths audit-report
@@ -104,3 +104,72 @@ adahuber-reference:
 	$(PYTHON) analysis/install_adahuber_reference.py
 adahuber-comparison:
 	$(PYTHON) analysis/adahuber_benchmark.py
+
+.PHONY: figures
+figures:
+	$(PYTHON) analysis/paper_figures.py
+
+.PHONY: riboflavin
+riboflavin: optional-amp-check
+	$(PYTHON) analysis/riboflavin_application.py
+
+.PHONY: adaptive-huber-example
+adaptive-huber-example:
+	$(PYTHON) analysis/adaptive_huber_example.py
+
+.PHONY: adaptive-huber-highdim
+adaptive-huber-highdim:
+	$(PYTHON) analysis/adaptive_huber_highdim.py
+
+.PHONY: revision-r4-pr60
+revision-r4-pr60:
+	$(PYTHON) analysis/fetch_classo_pr60.py
+	$(PYTHON) analysis/audit_r4_pr60.py
+	$(PYTHON) analysis/revision_r4_pr60.py
+
+.PHONY: riboflavin-prediction
+riboflavin-prediction:
+	$(PYTHON) analysis/riboflavin_prediction.py
+
+.PHONY: adaptive-huber-calibrated
+adaptive-huber-calibrated:
+	$(PYTHON) analysis/adaptive_huber_calibrated.py
+	$(PYTHON) analysis/audit_adaptive_calibration.py
+
+.PHONY: adaptive-huber-software
+adaptive-huber-software:
+	$(PYTHON) analysis/fetch_ilamm_reference.py
+	$(PYTHON) analysis/adaptive_huber_software.py
+	$(PYTHON) analysis/audit_adaptive_software.py
+
+.PHONY: riboflavin-extended
+riboflavin-extended:
+	$(PYTHON) analysis/riboflavin_cv_extended.py
+	$(PYTHON) analysis/audit_riboflavin_cv_extended.py
+	$(PYTHON) analysis/riboflavin_prediction_extended.py
+
+.PHONY: riboflavin-refined
+riboflavin-refined: riboflavin-extended
+	$(PYTHON) analysis/riboflavin_cv_refined.py
+	$(PYTHON) analysis/audit_riboflavin_cv_refined.py
+	$(PYTHON) analysis/riboflavin_prediction_refined.py
+
+.PHONY: native-ilamm-reference native-ilamm-pilot
+native-ilamm-reference:
+	$(PYTHON) analysis/install_ilamm_reference.py
+
+native-ilamm-pilot: native-ilamm-reference
+	$(PYTHON) analysis/native_ilamm_pilot.py
+
+.PHONY: native-adaptive-comparison
+native-adaptive-comparison: analysis/outputs/ilamm-install.provenance.json
+	$(PYTHON) analysis/native_adaptive_comparison.py
+
+analysis/outputs/ilamm-install.provenance.json:
+	$(PYTHON) analysis/install_ilamm_reference.py
+
+.PHONY: paper-archive paper-from-archive
+paper-archive:
+	$(PYTHON) analysis/paper_archive.py create
+paper-from-archive:
+	$(PYTHON) analysis/paper_archive.py rebuild

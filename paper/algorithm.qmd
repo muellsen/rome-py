@@ -1,44 +1,7 @@
 ::: {.content-visible when-format="pdf"}
 
 ~~~{=latex}
-\begin{algorithm}[H]
-\small\setstretch{1}\DontPrintSemicolon
-\caption{Pathwise exact Huber CD with an MM scale update}
-\label{alg:concomitant}
-\KwInput{$X\in\mathbb R^{n\times p},y\in\mathbb R^n,\lambda_1\ge\cdots\ge\lambda_L>0$;
-$\rho,\sigma^{(0)},\epsilon>0,\ K\in\mathbb N_+$;
-\addition{$a>0,\ B\in\mathbb N_+,\ \chi\in\{0,1\}$}}
-$\widehat\beta_0\leftarrow0$; $\widehat\sigma_0\leftarrow\sigma^{(0)}$\;
-\For{$\ell=1,\ldots,L$}{
- $\beta\leftarrow\widehat\beta_{\ell-1}$; $r\leftarrow y-X\beta$;
- $\sigma\leftarrow\widehat\sigma_{\ell-1}$\;
- \For{$k=1,\ldots,K$}{
-  \addition{\If{$\chi=1$}{
-   \If{$r=0\ \mathrm{or}\ 2na\ge\rho^2\#\{i:r_i\ne0\}$}{
-    \KwReturn{$((\widehat\beta_m,\widehat\sigma_m,\kappa_m)_{m<\ell},(\beta,0,0))$}
-   }
-   \For{$b=1,\ldots,B$}{
-    $\sigma\leftarrow\{(2an)^{-1}\sum_i\min(r_i^2,\rho^2\sigma^2)\}^{1/2}$\;
-   }
-  }}
-  \addition{$\delta\leftarrow\rho\sigma$; $\eta\leftarrow\sigma\lambda_\ell$}\;
-  \addition{$E\leftarrow\{j:\beta_j\ne0\}\cup\{j:|X_j^\top\psi_\delta(r)/n|>\eta\}$}\;
-  \For{$j\in E,\quad j\uparrow$}{
-   $u\leftarrow r+X_j\beta_j$; $\beta_j^-\leftarrow\beta_j$\;
-   $\beta_j\leftarrow\mathrm{ExactHuberCoordinate}(u,X_j,\delta,\eta)$\;
-   $r\leftarrow r-X_j(\beta_j-\beta_j^-)$\;
-  }
-  $v_\beta\leftarrow R_\beta(\beta,r,\sigma,\lambda_\ell)$;
-  \addition{$v_\sigma\leftarrow\chi R_\sigma(r,\sigma)$}\;
-  \If{$\max(v_\beta,\addition{v_\sigma})\le\epsilon$}{\textbf{break}}
- }
- $\widehat\beta_\ell\leftarrow\beta$;
- \addition{$\widehat\sigma_\ell\leftarrow\sigma$};
- $\kappa_\ell\leftarrow\mathbf1_{\{\max(v_\beta,\addition{v_\sigma})\le\epsilon\}}$\;
- \If{$\kappa_\ell=0$}{\KwReturn{$(\widehat\beta_m,\widehat\sigma_m,\kappa_m)_{m=1}^{\ell}$}}
-}
-\KwReturn{$(\widehat\beta_\ell,\addition{\widehat\sigma_\ell},\kappa_\ell)_{\ell=1}^{L}$}
-\end{algorithm}
+
 
 \begin{algorithm}[H]
 \small\setstretch{1}\DontPrintSemicolon
@@ -65,6 +28,30 @@ $\{v_1<\cdots<v_M\}\leftarrow
  $D\leftarrow D+S(v_m-c)$;\quad $c\leftarrow v_m$;\quad $S\leftarrow S+J_m$\;
 }
 \KwReturn{$dc$}
+\end{algorithm}
+
+
+\begin{algorithm}[H]
+\small\setstretch{1}\DontPrintSemicolon
+\caption{\addition{$\mathrm{LADBoundary}(X,y,\lambda,\rho,a,\epsilon)$}}
+\label{alg:lad}
+\addition{
+\KwInput{$X\in\mathbb R^{n\times p},y\in\mathbb R^n,\lambda,\rho,a,\epsilon>0$}
+\KwOutput{$(b,v,\kappa)$}
+$\displaystyle
+ (\widehat b^\pm,\widehat u^\pm)\in
+ \arg\min_{b^\pm,u^\pm\ge0}
+ \left\{\lambda\mathbf1^\top(b^++b^-)+\frac\rho n\mathbf1^\top(u^++u^-)\right\}$\;
+$\hspace{2em}\mathrm{s.t.}\quad X(b^+-b^-)+u^+-u^-=y$\;
+$\nu\leftarrow\nu_{\rm LP}$; $b\leftarrow\widehat b^+-\widehat b^-$; $v\leftarrow n\nu$\;
+$\displaystyle
+ \alpha\leftarrow\min\left\{1,\frac\rho{\|v\|_\infty},
+ \frac{\sqrt{2na}}{\|v\|_2},\frac{n\lambda}{\|X^\top v\|_\infty}\right\}$\;
+$v\leftarrow\alpha v$\;
+$P\leftarrow\rho\|y-Xb\|_1/n+\lambda\|b\|_1$; $D\leftarrow y^\top v/n$\;
+$\Delta\leftarrow|P-D|/\max\{1,P\}$; $\kappa\leftarrow\mathbf1_{\{\Delta\le\epsilon\}}$\;
+\KwReturn{$(b,v,\kappa)$}
+}
 \end{algorithm}
 
 ~~~

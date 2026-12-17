@@ -1,0 +1,267 @@
+---
+title: "JCGS submission readiness audit"
+date: "2026-11-29"
+format: html
+---
+
+We have the numerical material for a focused computational statistics paper.
+We do not yet have a frozen, independently reproducible submission release.
+The c-lasso PR60 adapter audit, moderate scaling experiment and trajectory
+have now been completed in a separately recorded run. The manuscript uses
+these new results. Historical 1.0.11 results remain archived.
+
+# Checks completed
+
+| Item | Evidence | Status |
+|:--|:--|:--|
+| Recorded numerical dependencies | All 20 manifests selected by `render_optimized.CHECKS` verify against the current numerical dependencies, inputs and outputs before the new API extension | Pass |
+| Original solver suite | 43 tests pass with the six recorded c-lasso 1.0.11 modules in an isolated copy | Pass for historical baseline |
+| Shared environment | 40 of 43 tests pass. The three failures concern c-lasso source identity and the R4 adapters | Environment differs from the recorded baseline |
+| Wheel and source distribution | We built both from a temporary copy of the current nonignored source candidates with the setuptools backend | Pass before elastic-net changes, rebuild required |
+| Installed-code smoke | A fresh wheel extracted outside the checkout passes the supplied installed smoke, including all three scale strategies | Pass before elastic-net changes, rebuild required |
+| Source archive screening | The submission checker reports 147 source candidates and no excluded binary/private candidates before this audit | Pass for screening only |
+| Original-design experiment | 360 of 360 datasets, 100 penalties per path | Complete at the declared ten replications |
+| PR60 R4 accuracy | CD and path-following pass 30/30, DR passes 27/30, with three iteration-limit returns on one dataset | Current comparison, native/prepared equivalence verified |
+| Historical R4 accuracy | CD and path-following pass 30/30, DR passes 27/30 | Complete historical run, superseded baseline requested |
+| High-dimensional Adaptive Huber | 20 final fits and 2,520 CV fits recorded | Complete |
+| Figures | Eight PDF figures with provenance and saved numerical inputs | Present |
+
+These checks do not certify every source dependency transitively. The
+manuscript checker verifies explicitly selected source files. The final
+release needs one dependency map covering the current public API, imported
+solver modules, configurations and source snapshots.
+
+# Submission blockers
+
+| Priority | Work remaining | Completion criterion |
+|:--|:--|:--|
+| 1 | We migrate the R4 audit and benchmark to c-lasso PR60 | Exact revision pinned, adapters reviewed, native/prepared equivalence checked, external objective/optimality checks pass, scaling and trajectory regenerated |
+| 2 | We freeze an isolated environment | Core and comparator tests pass from the release checkout, without relying on the shared environment |
+| 3 | We provide reviewer-accessible numerical material | Frozen results, configurations, diagnostics and provenance are in a versioned review archive or repository asset |
+| 4 | We finish a current-paper reproduction entry point | A clean copy can rebuild every paper table and figure from the archived results, with optional expensive recomputation clearly separated |
+| 5 | We resolve access to the AMP source | Reviewers receive the exact permitted source, or an accessible equivalent implementation and audit, together with the cited unpublished manuscript |
+| 6 | We prepare submission files and metadata | Main manuscript, supplement, author details, declarations, code/data statement and cover letter are complete and match the live journal instructions |
+
+## PR60 audit
+
+The user selected [PR60](https://github.com/Leo-Simpson/c-lasso/pull/60)
+on 2026-11-29. GitHub reports it merged, with merge commit
+`d22da8d5ea54eb499de2fce82fa6c0e1f0c2dcc0` and PR head
+`1c162e49fa43e7cf8080d0707ac2b9c51da80b09`.
+We pin the merge revision in `sources/classo-pr60.json`, including the
+download URL and archive checksum. We do not use a moving branch name.
+
+The old prepared adapter fails two small checks against this revision.
+Its path call raises `R3 path failed its KKT certificate`, and its DR
+common-stop patch raises `Audited c-lasso source changed`. The latter
+guard detects a real change to the stopping logic. We need to audit the
+path parameter caching against the new certificate logic and measure the
+updated DR implementation. Native PR60 path-following and DR both solve
+the same small 25-by-6 unconstrained fixture, with objectives differing by
+approximately 7e-11. Their coefficient residuals are below 3e-10 and their
+scale residuals below 2e-11. This isolates an adapter incompatibility rather
+than demonstrating failure of the native PR60 solvers.
+We do not bypass these checks to obtain timings.
+We have now verified exact native/prepared coefficient and scale agreement
+on two unconstrained fixtures, including the observation-only DR trace.
+The prepared path caches PR60's auxiliary R1 state with default zero Gram
+correction. DR retains its native residual stopping rule. The initial native
+DR tolerance of 1e-7 met coefficient and scale checks but missed the common
+objective gate in all 30 fits. That complete run is retained separately.
+With native tolerance 1e-9 and the same 5000-iteration budget, DR meets all
+common requirements in 27 of 30 fits. The remaining three are repeats on
+one dataset that reaches the iteration limit. CD and path-following pass
+30 of 30. The regenerated scaling and trajectory use these PR60 results,
+with setup and prepared time recorded separately. Historical tests remain
+historical regression tests.
+
+## Reproduction gaps
+
+The current output tree is ignored by Git. A source-only GitHub archive
+therefore cannot reproduce the figures without recomputing or obtaining
+the saved results. `render_optimized.py` checks 20 manifests, including
+historical pilots and AMP studies that are not all current main-paper
+experiments. `make figures` shares this dependency set. We need an explicit
+current-paper result bundle rather than an undocumented copy of the whole
+local output tree.
+
+The current command list in `analysis/README.md` omits the high-dimensional
+Adaptive Huber command from its main sequence and does not generate every
+historical manifest required by the document checker. The existing CI
+research job runs the earlier validation report rather than the present
+Figure 1, R4, Adaptive Huber and application workflow. We need a small
+current-protocol smoke job and a separate full result-archive build check.
+
+The adaptive-Huber drivers also require a checksum-matched user-supplied
+paper PDF as a prerequisite. We need a public acquisition route or to keep
+the literature checksum as documentation rather than a computational
+prerequisite. The published-data fetches need a clean-cache test. The
+Combettes--Müller PDF URL in the old registry returned 404 in this audit's
+web check, so we need a verified persistent fallback before declaring all
+public inputs retrievable.
+
+# Scientific issues to settle
+
+We keep the fixed-scale and concomitant comparison and the same-objective
+R4 comparison in the main paper. Neither needs a new simulation design.
+We retain all numerical qualifications and the separate Huber/LAD timing
+components. The 73 fixed-scale and 89 concomitant path points outside the
+strict tolerances need an accessible pointwise accuracy table and the
+existing objective-error assessment. We do not remove them from summaries.
+
+For R4, three timing repeats on each of two datasets give six timed fits,
+not six independent datasets. We keep that distinction in interpretation.
+After moving to PR60, we check whether the current conclusions survive
+under the same accuracy requirement. We do not preserve an old speed ratio
+as a target.
+
+For riboflavin, the unrestricted Concomitant CD CV minimum is at fraction
+0.43051, whereas the AMP-compatible selected fraction is 0.61780. The
+saved CV errors are 0.17684 and 0.27237, respectively. Six lower-error
+candidates are excluded because AMP does not solve them under its budget.
+This is declared and does not use test responses, but it couples the
+statistical choice to comparator convergence. We recommend reporting the
+unrestricted CV-selected CD prediction separately from the matched CD/AMP
+solver example. We retain the existing common-penalty example.
+
+The high-dimensional Adaptive Huber example uses infinite-variance
+t(1.5) errors and a response-standard-deviation threshold calibration.
+The observed coefficient-error advantage is conditional on that tuning
+rule. One finite-variance sensitivity case would strengthen the discussion,
+but we do not make a larger experimental expansion a prerequisite for this
+focused submission. We do not claim a general dominance result.
+
+The convergence argument concerns an exact full cyclic interior scheme
+under explicit assumptions. We keep it distinct from the finite-tolerance
+working-set implementation and the certified boundary treatment.
+
+# Software release
+
+We have added a fixed `alpha` input to the public estimators and
+`rome_py.path.huber_path`. The default `alpha=1` calls the recorded lasso
+implementation. Intermediate values and `alpha=0` use a separate exact
+coordinate kernel with a quadratic penalty, leaving the historical timing
+kernels intact. Both inner coefficient weights are proportional to scale.
+The zero-scale problem is LAD elastic net and has its own dual certificate.
+The existing lasso preprocessing/CV convenience routines remain lasso-only.
+We need the new tests, rebuilt distributions and outside-checkout smoke to
+pass before freezing this release. The expanded suite now has 50 passing
+tests when the historical comparator modules are isolated, including seven
+elastic-net tests. The new wheel and source distribution build successfully,
+and the outside-checkout smoke passes for fixed/joint elastic net, ridge,
+all scale strategies, and both lasso and elastic-net paths. These are local
+release checks, not a claim that PR60 integration or clean CI is complete.
+We do not attach lasso timing claims to the new elastic-net implementation.
+
+We also need final authorship and release metadata in `CITATION.cff`, a
+version tag tied to the submitted source, and one clean distribution
+directory. Old distributions under the former package name currently
+coexist with `rome-py` artifacts. PyPI publication is optional for submission.
+A fixed GitHub release or reviewer archive is sufficient as a practical
+software delivery route, subject to the journal's current instructions.
+
+# Manuscript and journal checks
+
+The current combined PDF had 57 pages before these latest edits, with
+the supplement starting at page 34. It uses 12-point type and 1.5 spacing.
+We need a main-paper and supplement export and a live check of the journal's
+current spacing, length, review/anonymization and upload requirements.
+The official instructions endpoint returned 403 in this audit. We therefore
+do not adopt a page limit or review policy from old third-party copies.
+The title page lacks author and affiliation metadata, and the paper has no
+final funding, conflict, code/data availability or AI-use statements.
+
+Taylor & Francis currently asks for a specific disclosure of generative-AI
+use in article submissions. We need an accurate description of the tools
+and their actual role in coding, mathematical development and manuscript
+preparation, followed by author verification. We do not describe this work
+as language editing alone.
+
+We have expanded the concomitant references to Huber (1981), Owen (2006),
+Lambert-Lacroix and Zwald (2011, 2016), Sun and Zhang (2012), and the
+Combettes--Müller perspective papers. We number displayed equations and
+introduce the Huber loss and score in prose. Section 3 now begins with the
+original fixed-scale coefficient method and then introduces joint scale
+estimation, MM and the combined procedure. We retain first-person-plural
+definitions and the present writing style.
+
+Official sources consulted:
+
+- [JCGS author instructions](https://www.tandfonline.com/action/authorSubmission?show=instructions&journalCode=ucgs20), inaccessible during this audit.
+- [Taylor & Francis code-sharing guidance](https://authorservices.taylorandfrancis.com/data-sharing/share-your-data/share-code/).
+- [Supplementary material guidance](https://authorservices.taylorandfrancis.com/publishing-your-research/writing-your-paper/enhancing-your-article-with-supplementary-material/).
+- [Taylor & Francis AI policy](https://taylorandfrancis.com/our-policies/ai-policy/).
+
+# Five-day submission sequence
+
+| Stage | Technical work | Author work | Completion criterion |
+|:--|:--|:--|:--|
+| Day 1 | We freeze PR60, repair and test the comparator adapter, finish elastic-net release tests | We review objectives, notation and Section 3 | Trusted solver environment and fixed experiment specification |
+| Day 2 | We regenerate PR60 scaling and trajectory, assess all returns, separate riboflavin selection from the matched solver example | We review experiments and interpretation | Final numerical tables and figures |
+| Day 3 | We build a portable result bundle, current-paper commands and clean-environment reproduction check | We review introduction and discussion | Every submitted number has accessible inputs and provenance |
+| Day 4 | We freeze a release, rebuild distributions, export main paper and supplement | We finish sentence edits, references and declarations | Complete submission candidate |
+| Day 5 | We verify final hashes, references, figures and upload files | We approve the cover letter and journal metadata | Author-reviewed submission package |
+
+If PR60 does not pass the same-objective checks, we resolve or document
+that issue before submission. We do not substitute the old baseline without
+an explicit change of plan. No remote publication or journal submission
+has been performed by this audit.
+
+
+## Experiment updates on 29 November
+
+The riboflavin prediction comparison now selects each CD estimator's minimum
+CV penalty without an AMP restriction. Its verified saved CV fits and folds
+are retained, with the selected final fits and timings recomputed. The
+revised penalty-based AMP routine is evaluated separately at the selected
+concomitant penalty and at the historical common penalty. It overflows at
+the former and agrees at the latter. Source checksums and zero initialization
+are recorded. The supplied routine has no executable damping.
+
+The current high-dimensional Adaptive Huber comparison uses the I-LAMM
+software default grid constructions with the Lasso option selected explicitly.
+Both estimators retain the same datasets and shared outer folds. We reconstruct
+grids within training folds and use our shared compiled coefficient solver.
+The manuscript states these choices and briefly notes the difference from the
+paper's tuning prescription. The printed-versus-reciprocal investigation
+remains archived and is no longer part of the manuscript comparison.
+
+## Native Adaptive Huber comparison: ten paired datasets completed
+
+The high-dimensional table now uses unchanged author-linked I-LAMM 1.0.0
+at pinned revision `74398b6`, with its software grids and the Lasso option.
+We use its contiguous three-fold allocation for both methods. We explicitly
+state that native grids are constructed on the complete sample, whereas
+Concomitant CD recalibrates its null anchor on each training fold.
+All twenty selected fits pass their declared accuracy checks. Native final
+fits are checked against independent fixed-threshold solutions. Selection
+CPU includes calibration, CV and an initial refit. Five cold selected fits
+supply final-fit timings. Source compilation, R startup, file transfer and
+independent native validation are excluded. Results and provenance are under
+`analysis/outputs/native-adaptive-comparison/`.
+
+This supersedes the earlier Python-only high-dimensional comparison above.
+It is a declared available-code comparison rather than reconstruction of
+the original publication scripts. The low-dimensional table still uses our
+explicit implementation of the paper's calibration. It is not a native
+runtime benchmark. The remaining release and archival issues above are
+outside this numerical increment.
+
+## GitHub draft release update, 17 December 2026
+
+The release includes the current source, manuscript PDF, wheel, source
+distribution and a frozen display archive. Fifty regression tests pass
+against the recorded historical c-lasso snapshot. The independent PR60
+native/prepared equivalence audit passes. The rebuilt wheel passes the
+outside-checkout smoke, including elastic net. Two archive integrity tests
+reject unsafe paths and corrupted payloads. A clean source copy without
+private inputs regenerates all eight figures and every table from the
+archive, with exact agreement of the generated table contents.
+
+The archive retains numerical inputs, output checksums and portable
+provenance metadata. Machine-local command paths and unpublished AMP source
+are excluded. Full recomputation of the optional AMP comparison still
+requires the declared source. CI separates the historical package regression
+tests, the current PR60 audit and the manually triggered archive rebuild.
+The manuscript remains a draft. Author affiliations, declarations and final
+journal submission files still require the author's review.

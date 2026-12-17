@@ -1,0 +1,62 @@
+{
+  "seed": 20261104,
+  "n": 500,
+  "p": 1000,
+  "test_n": 1000,
+  "beta_nonzero_prefix": [
+    5,
+    -2,
+    0,
+    0,
+    3
+  ],
+  "replications": 10,
+  "student_df": 1.5,
+  "folds": 3,
+  "threshold_constants": [
+    0.5,
+    1,
+    1.5
+  ],
+  "penalty_points": 21,
+  "penalty_fraction_min": 0.01,
+  "rho": 1.345,
+  "a": 0.3550822741345242,
+  "cv_tolerance": 1e-05,
+  "final_tolerance": 1e-06,
+  "max_sweeps": 5000,
+  "scale_mm_steps": 8,
+  "check_every": 5,
+  "timing_repeats": 5,
+  "support_tolerance": 1e-06,
+  "intercept": false,
+  "standardize": false,
+  "threshold_rule": "tau=c_tau*SD_n(y)*sqrt(n/(log(p)*log(n))), using n_eff=n/log(p) and t=log(n)",
+  "penalty_rule": "30 logarithmic values from 0.01*lambda_max to lambda_max, lambda_max=max(abs([1,X].T@y))/n. Threshold factors [1/4,1/2,1,2,4] times preliminary-Lasso residual MAD times sqrt(n/log(n*p)).",
+  "scope": "Ten saved n=500,p=1000,t_1.5 datasets, shared three-fold CV, I-LAMM software-default tuning grids, no printed-formula sensitivity analysis.",
+  "timing": "Single-thread CPU. CV includes preparation, null scales and all candidate fits. Final fit median of five zero-coefficient starts, with compilation and independent audits excluded. Both methods share compiled exact coefficient kernel.",
+  "interpolation_tolerance": 1e-07,
+  "boundary": "LAD-lasso LP plus perspective primal-dual certificate at CV tolerance. Certified exact interpolators are continued to smaller penalties with scaled dual certificates. LP cost included in CV.",
+  "penalty_constants": [
+    0.5,
+    1.0,
+    1.5
+  ],
+  "adaptive_calibrations": [
+    "printed",
+    "reciprocal_sensitivity"
+  ],
+  "software_penalty_points": 30,
+  "software_penalty_min_fraction": 0.01,
+  "software_threshold_factors": [
+    0.25,
+    0.5,
+    1.0,
+    2.0,
+    4.0
+  ],
+  "software_preliminary_folds": 3,
+  "mad_normalizer": 0.6744898,
+  "software_scope": "Default I-LAMM grid constructions with penalty=Lasso explicitly selected. Our shared compiled coefficient implementation and common random outer folds. Grids recalibrated within each outer training fold. Preliminary Lasso uses contiguous three-fold CV as in the software.",
+  "tie_rule": "First minimum in column-major order of a 30-by-5 penalty-by-threshold CV matrix, matching I-LAMM."
+}

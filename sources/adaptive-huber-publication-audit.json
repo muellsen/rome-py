@@ -1,0 +1,45 @@
+{
+  "status": "Exact original experiment code and version not established",
+  "original_paper": "10.1080/01621459.2018.1543124",
+  "author_code_page": "https://sites.google.com/view/qsun/code",
+  "historical_commit": "c986f098ef09cad09537cdffe05bc9295e88ae24",
+  "evidence": [
+    {
+      "path": "sources/private/adaptive-publication-audit/arxiv-v2-source.tar",
+      "url": "https://arxiv.org/src/1706.06991v2",
+      "sha256": "0e4b912df09af412254087114743c6ded405bd891f2e93fde9fc1222cdfae0f7"
+    },
+    {
+      "path": "sources/private/adaptive-publication-audit/ilamm-2018-README.md",
+      "url": "https://raw.githubusercontent.com/XiaoouPan/ILAMM/c986f098ef09cad09537cdffe05bc9295e88ae24/README.md",
+      "sha256": "8e3e21bed2a17b1dc1753edd120712af01649625ac6281cf019931ffba7de23d"
+    },
+    {
+      "path": "sources/private/adaptive-publication-audit/ilamm-2018-tree.json",
+      "url": "https://api.github.com/repos/XiaoouPan/ILAMM/git/trees/c986f098ef09cad09537cdffe05bc9295e88ae24?recursive=1",
+      "sha256": "e73b0ccbbcd07fb6a103bbdea00d3a6d2b2774a4f6bc5e43a2f87bbbfc59790c"
+    },
+    {
+      "path": "sources/private/adaptive-publication-audit/ilamm-history.json",
+      "url": "https://api.github.com/repos/XiaoouPan/ILAMM/commits?per_page=100",
+      "sha256": "1a0f762abbc8e3a2d90812fc2c83cfa814cd6e1dde44b24a4c7d415995769e3b"
+    },
+    {
+      "path": "sources/private/adaptive-publication-audit/ilamm-2018.cpp",
+      "url": "https://raw.githubusercontent.com/XiaoouPan/ILAMM/c986f098ef09cad09537cdffe05bc9295e88ae24/src/ILAMM.cpp",
+      "sha256": "bae1088753810a2d8ef2f7cd14d0c57f1f0d40210a6ff463d7c21b008a764881"
+    },
+    {
+      "path": "sources/private/adaptive-publication-audit/ilamm-2018-exports.R",
+      "url": "https://raw.githubusercontent.com/XiaoouPan/ILAMM/c986f098ef09cad09537cdffe05bc9295e88ae24/R/RcppExports.R",
+      "sha256": "420a02fdbc76079a3442d97d834dbfe7ab31c4540294eb26afd38c2988cd926b"
+    }
+  ],
+  "source_inspection_2026_12_17": {
+    "low_dimensional_paper_method": "IRLS mentioned in Section 5, exact experiment routine unverified",
+    "sparse_native_function": "ncvxHuberReg with penalty=Lasso and explicitly supplied positive lambda and tau",
+    "zero_penalty_behavior": "lambda <= 0 selects an automatic positive penalty",
+    "native_cv_defaults": "30 score-based penalties and 5 residual-MAD-based thresholds, distinct from the printed three-constant prescription",
+    "next_requirement": "Original numerical scripts or author confirmation of functions and calibration"
+  }
+}

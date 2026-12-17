@@ -5,6 +5,18 @@ The source archive and checksum are recorded in `sources/adahuber.json`.
 project-local R library. The installation log and provenance record the compiler,
 R dependencies, archive, relevant sources, and installed shared library.
 
+## Paper and software references
+
+The primary adaptive-Huber reference is Sun, Q., Zhou, W.-X., and Fan, J.
+(2020), *Adaptive Huber Regression*, JASA 115(529), 254–265,
+doi:10.1080/01621459.2018.1543124. Its Section 6.1 uses cross-validation of
+sample-size-dependent robustification constants. The software's tuning-free
+adaptive-threshold calibration is a related procedure. The native package
+comparison here does not reproduce the paper's threshold-selection rule.
+The separate driver `adaptive_huber_example.py` implements a declared small
+illustration of the paper's stated low-dimensional design and CV threshold
+rule, using the same Python coordinate kernel for both Huber estimators.
+
 ## Formulations
 
 The intended adaptive-lasso calibration solves mean min(r^2/tau^2,1) = log(np)/n.

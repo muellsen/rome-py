@@ -1,0 +1,9 @@
+{
+  "repository_commit": "ea066ea576468adf0e3fe835b72a0f21ea813f1b",
+  "local_copy": "sources/private/amp-revision/perspective_huber_ramp_solver.py",
+  "sha256": "62e844cb9694c4a04d3815eb97cb9212173052a8bc73f2641c6d8a38e2b3ac48",
+  "routine": "run_penalized_perspective_huber_ramp",
+  "initialization": "zero coefficients and zero previous residual channel",
+  "damping": "none in the supplied executable solver; full-state damping is a separate local-theory result",
+  "distribution": "unpublished local input, not redistributed"
+}

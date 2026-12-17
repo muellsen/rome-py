@@ -1,0 +1,82 @@
+{
+  "font_size": 10,
+  "width_inches": 7.6,
+  "two_row_height_inches": 5.8,
+  "one_row_height_inches": 3.4,
+  "raster_dpi": 300,
+  "line_width": 2.0,
+  "marker_size": 6,
+  "grid_color": "#E8E9EB",
+  "colors": {
+    "original": "#111111",
+    "fixed": "#0072B2",
+    "joint": "#D55E00",
+    "path": "#009E73",
+    "dr": "#CC79A7"
+  },
+  "cv_band": "one standard error across the saved five folds",
+  "timing_range": "minimum and maximum among common accurate repetitions",
+  "convergence_display_floor": 1e-16,
+  "symlog_linear_iterations": 10,
+  "prediction_padding_fraction": 0.06,
+  "figure1_group_gap": 0.9,
+  "prediction_split": 0,
+  "adaptive_trace_fraction": 0.4,
+  "selected_coefficient_count": 3,
+  "method_labels": {
+    "joint": "Concomitant CD",
+    "fixed": "Fixed-scale CD (Python)",
+    "original": "Fixed-scale CD (R/C)",
+    "path": "Path-following",
+    "dr": "Douglas\u2013Rachford",
+    "adaptive": "Original adaHuber",
+    "matched": "Matched adaptation",
+    "amp": "AMP",
+    "adaptive_paper": "Adaptive Huber (CV)",
+    "ols": "OLS"
+  },
+  "figure1_height_inches": 6.8,
+  "figure1_wspace": 0.36,
+  "figure1_hspace": 0.65,
+  "figure1_tick_rotation": 0,
+  "figure1_sample_label_y": -0.18,
+  "figure1_xlabel_y": 0.062,
+  "figure1_bottom": 0.16,
+  "figure1_timing": "Huber CPU equals recorded total prepared-path CPU minus separately measured LAD-lasso boundary CPU, subtracted within each dataset before averaging. Boundary CPU is shown separately with a linear axis, including zero times.",
+  "marker_edge_width": 1.0,
+  "band_alpha": 0.1,
+  "scatter_alpha": 0.9,
+  "curve_marker_count": 9,
+  "line_styles": {
+    "original": "--",
+    "fixed": "-.",
+    "joint": "-",
+    "path": ":",
+    "dr": "--"
+  },
+  "markers": {
+    "original": "o",
+    "fixed": "s",
+    "joint": "^",
+    "path": "D",
+    "dr": "v"
+  },
+  "coefficient_colors": [
+    "#0096A6",
+    "#8E44AD",
+    "#B79F00"
+  ],
+  "coefficient_line_styles": [
+    "-",
+    "--",
+    "-."
+  ],
+  "coefficient_markers": [
+    "o",
+    "s",
+    "D"
+  ],
+  "palette_description": "Method palette uses black and Okabe-Ito colors, with redundant line styles and markers. Coefficient traces have an independent teal/violet/mustard palette.",
+  "riboflavin_displayed_genes": 10,
+  "riboflavin_missing_cv_y": 1.015
+}

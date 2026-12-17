@@ -45,6 +45,11 @@ analysis/scale-path-report.html
 analysis/scale-path-report_files/
 analysis/implementation-audit.html
 analysis/implementation-audit_files/
+analysis/submission-readiness.html
+analysis/submission-readiness_files/
 
 # Reproducibly downloaded LaTeX algorithm packages
 paper/vendor/algorithm2e/
+
+# Machine-local AMP source record, portable metadata is tracked separately
+sources/amp-revision.json

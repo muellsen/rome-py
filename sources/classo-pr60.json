@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/Leo-Simpson/c-lasso",
+  "pull_request": 60,
+  "pull_request_url": "https://github.com/bio-datascience/c-lasso/pull/60",
+  "merged": true,
+  "head_commit": "1c162e49fa43e7cf8080d0707ac2b9c51da80b09",
+  "selected_commit": "d22da8d5ea54eb499de2fce82fa6c0e1f0c2dcc0",
+  "selection": "merged PR60 revision, explicitly requested by user on 2026-11-29",
+  "archive_url": "https://api.github.com/repos/Leo-Simpson/c-lasso/tarball/d22da8d5ea54eb499de2fce82fa6c0e1f0c2dcc0",
+  "archive_sha256": "662fd345a10b3f1f3268ea06866292c2080a7f36f66fc9661267848d90f12482",
+  "benchmark_status": "Pinned source for the isolated PR60 adapter audit and R4 scaling/trajectory rerun. Historical 1.0.11 results remain separately archived."
+}
