@@ -13,7 +13,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from pipeline import ROOT, OUT, capture, save, verify
-from render_optimized import CHECKS
+from manuscript_results import CHECKS,resolve,verify_result
 
 DEST = OUT / 'paper-figures'
 CONFIG_PATH = ROOT / 'analysis/configs/figures.json'
@@ -27,13 +27,13 @@ OUTPUTS = []
 
 
 def read(relative):
-    path = OUT / relative
+    path = OUT / resolve(relative)
     INPUTS.append(path)
     return json.loads(path.read_text())
 
 
 def arrays(relative):
-    path = OUT / relative
+    path = OUT / resolve(relative)
     INPUTS.append(path)
     return np.load(path, allow_pickle=False)
 
@@ -174,6 +174,7 @@ def scaling():
     colors = [C['joint'], C['path'], C['dr']]
     for ax, variable, letter in zip(axes, ['n', 'p'], ascii_lowercase):
         dims = sorted(v for v in data['configuration']['dimensions'] if (v[1] == 2*v[0] if variable == 'n' else v[0] == 100))
+        ax_values=[]
         for method, label, color, marker in zip(methods, labels, colors, [MARKERS[k] for k in ('joint','path','dr')]):
             xx, yy, low, high = [], [], [], []
             for n, p in dims:
@@ -183,6 +184,7 @@ def scaling():
                     and r['method'] == method and r['qualified'] and (r['seed'], r['repeat']) in common])
                 if not len(values):
                     raise ValueError('No common accurate repetitions for a plotted scaling setting')
+                ax_values.extend(values)
                 xx.append(n if variable == 'n' else p); yy.append(np.median(values))
                 low.append(yy[-1] - min(values)); high.append(max(values) - yy[-1])
             ax.errorbar(xx, yy, yerr=[low, high], marker=marker, color=color,
@@ -191,6 +193,7 @@ def scaling():
                         markersize=CFG['marker_size'])
         ax.set(xscale='log', yscale='log', ylabel='Computation time (ms)',
                xlabel='Sample size n' if variable == 'n' else 'Predictors p')
+        ax.set_ylim(bottom=min(ax.get_ylim()[0],CFG['r4_errorbar_lower_padding']*min(ax_values)))
         ticks = sorted({n if variable == 'n' else p for n,p in dims})
         ax.set_xticks(ticks, [str(v) for v in ticks]); ax.minorticks_off()
         panel(ax, letter, '$p=2n$' if variable == 'n' else '$n=100$')
@@ -338,8 +341,7 @@ def adaptive():
 
 def tables():
     specifications = {
-        'optimized-real/results.qmd': ('prediction-results.qmd', {
-            'Fixed-scale CD': NAMES['fixed'], 'Concomitant CD': NAMES['joint']}),
+        'optimized-real/results.qmd': ('prediction-results.qmd', {}),
         'optimized-paper/amp-matched.qmd': ('amp-results.qmd', {'| CD |': '| '+NAMES['joint']+' |'}),
         'optimized-paper/rome-completion.qmd': ('simulation-accuracy.qmd', {
             '`rome` paths': NAMES['original']+' paths',
@@ -363,7 +365,7 @@ def tables():
         'scale-path-benchmark/results.qmd': ('scale-path-results.qmd', {}),
     }
     for source, (filename, replacements) in specifications.items():
-        path = OUT/source
+        path = OUT/resolve(source)
         INPUTS.append(path)
         text = path.read_text()
         for original, replacement in replacements.items():
@@ -373,7 +375,9 @@ def tables():
         rows=[[cell.strip() for cell in line.strip().strip('|').split('|')] for line in text.splitlines() if line.startswith('|')]
         if filename=='prediction-results.qmd':
             import re
-            rows=[['Method','Test normalized MSE','Nonzero coefficients'],[':--','--:','--:']]+[[r[1],r[3],re.sub(r'[0-9]+\.[0-9]+',lambda m:f'{float(m[0]):.1f}',r[4])] for r in rows[2:] if r[0]=='Glass']
+            if len(rows[0])==3:
+                rows=[rows[0],[':--','--:','--:']]+[[r[0],r[1],re.sub(r'[0-9]+\.[0-9]+',lambda m:f'{float(m[0]):.1f}',r[2])] for r in rows[2:]]
+            else:rows=[['Method','Test normalized MSE','Nonzero coefficients'],[':--','--:','--:']]+[[r[1],r[3],re.sub(r'[0-9]+\.[0-9]+',lambda m:f'{float(m[0]):.1f}',r[4])] for r in rows[2:] if r[0]=='Glass']
         elif filename=='r4-results.qmd':
             rows=[['Method','Time (ms)','$n$','$p$'],[':--','--:','--:','--:']]+[[method,r[column],r[0],r[1]] for r in rows[2:] for method,column in [(NAMES['joint'],2),(NAMES['path'],3),(NAMES['dr'],4)]]
         elif filename=='paired-results.qmd':
@@ -511,22 +515,9 @@ def adaptive_highdim_table():
 def main():
     DEST.mkdir(parents=True, exist_ok=True)
     # Verify the frozen numerical dependencies before reading any plotting data.
-    for name in ['figure1-complete/provenance.json', 'figure1-complete/accuracy.provenance.json',
-                 'revision-r4-pr60/provenance.json', 'optimized-real/provenance.json', 'adahuber/provenance.json',
-                 'optimized-paper/provenance.json', 'revision-amp/provenance.json',
-                 'python-scale-timing/provenance.json', 'scale-strategies/provenance.json',
-                 'scale-path-benchmark/provenance.json', 'scale-path-benchmark/report.provenance.json',
-                 'riboflavin-application/provenance.json', 'riboflavin-prediction/provenance.json',
-                 'riboflavin-cv-extended/provenance.json','riboflavin-cv-extended/tolerance-audit.provenance.json',
-                 'riboflavin-prediction-extended/provenance.json',
-                 'riboflavin-cv-refined/provenance.json','riboflavin-cv-refined/tolerance-audit.provenance.json',
-                 'riboflavin-prediction-refined/provenance.json', 'adaptive-huber-example/provenance.json',
-                 'adaptive-huber-highdim/provenance.json', 'adaptive-huber-software/provenance.json',
-                 'adaptive-huber-software/defaults-audit.provenance.json',
-                 'native-adaptive-comparison/provenance.json']:
-        path = OUT/name
-        verify(json.loads(path.read_text()), source_paths=CHECKS[name])
-        INPUTS.append(path)
+    for name in CHECKS:
+        verify_result(name)
+        INPUTS.append(OUT/name)
     style()
     tables()
     adaptive_example_table()

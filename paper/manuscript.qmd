@@ -223,6 +223,14 @@ $|n^{-1}\sum_iX_{ij}\psi_\delta(u_i)|\le\eta$.
 Thus we solve the scalar Huber problem itself, without a quadratic
 approximation or an iterative line search. Zero design entries contribute
 neither kinks nor slope. Algorithm 3 gives the shared scalar subroutine.
+We search along $\theta=dt$, $t\ge0$, with
+$d=-\mathrm{sign}(g_0)$, where $g_0$ is the loss derivative at zero.
+We write $c$ for the current endpoint in $t$, and $D$ and $S$ for the
+directional derivative and its slope. We attach the slope changes
+$+w_i$ and $-w_i$ to the entry and exit breakpoints, respectively.
+The multiset $\mathcal E$ retains coincident events, and
+$\mathrm{sort}_1$ orders them by their first component. We process each
+event once, giving an $O(n)$ scan after the $O(n\log n)$ sorting step.
 
 For the full coefficient vector, we define
 $g=-X^\top\psi_\delta(r)/n$ and
@@ -365,35 +373,38 @@ in blue.
 \caption{Concomitant pathwise coordinate descent}
 \label{alg:concomitant}
 \KwInput{$X,y,\lambda_1\ge\cdots\ge\lambda_L>0,\rho,\sigma^{(0)},\epsilon>0,K\in\mathbb N_+$;
-\addition{$a,\tau_\sigma>0,B\in\mathbb N_+$}}
+\addition{$a,\tau_\sigma>0,B\in\mathbb N_+,\quad 0<\vartheta<1$}}
 $\widehat\beta_0\leftarrow0$; \addition{$\widehat\sigma_0\leftarrow\sigma^{(0)}$}\;
 \For{$\ell=1,\ldots,L$}{
  $\beta\leftarrow\widehat\beta_{\ell-1}$; $r\leftarrow y-X\beta$;
- \addition{$\sigma\leftarrow\widehat\sigma_{\ell-1}$}; $\kappa\leftarrow0$\;
+ \addition{$\sigma\leftarrow\widehat\sigma_{\ell-1}$; $\kappa_{\rm L}\leftarrow-1$}; $\kappa\leftarrow0$\;
  \addition{\If{$\sigma=0$}{
-  $(\beta^{\rm L},v,\kappa)\leftarrow\mathrm{LADBoundary}(X,y,\lambda_\ell,\rho,a,\epsilon)$\;
-  \lIf{$\kappa=1$}{$\beta\leftarrow\beta^{\rm L}$}
+  $(\beta^{\rm L},v,\kappa_{\rm L})\leftarrow\mathrm{LADBoundary}(X,y,\lambda_\ell,\rho,a,\epsilon)$\;
+  \lIf{$\kappa_{\rm L}=1$}{$\beta\leftarrow\beta^{\rm L}$; $\kappa\leftarrow1$}
   \lElse{$\sigma\leftarrow\sigma^{(0)}$}
  }}
  \If{$\kappa=0$}{
   \For{$k=1,\ldots,K$}{
-   \addition{
-   \lIf{$r=0\ \mathrm{or}\ 2na\ge\rho^2\#\{i:r_i\ne0\}$}{\textbf{break}}
-   \lFor{$b=1,\ldots,B$}{$\sigma\leftarrow\{(2an)^{-1}\sum_i\min(r_i^2,\rho^2\sigma^2)\}^{1/2}$}
-   \lIf{$\sigma\le\tau_\sigma\mathrm{SD}(y)$}{\textbf{break}}
-   $\delta\leftarrow\rho\sigma$; $\eta\leftarrow\sigma\lambda_\ell$\;
-   }
+   \addition{$\delta\leftarrow\rho\sigma$; $\eta\leftarrow\sigma\lambda_\ell$}\;
    \For{$j=1,\ldots,p$}{
     $u\leftarrow r+X_j\beta_j$; $\beta_j^-\leftarrow\beta_j$\;
     $\beta_j\leftarrow\mathrm{ExactHuberCoordinate}(u,X_j,\delta,\eta)$\;
     $r\leftarrow r-X_j(\beta_j-\beta_j^-)$\;
+   }
+   \addition{
+   \For{$b=1,\ldots,B$}{
+    $\sigma^+\leftarrow\{(2an)^{-1}\sum_i\min(r_i^2,\rho^2\sigma^2)\}^{1/2}$\;
+    \lIf{$\sigma^+=0$}{$\sigma\leftarrow\vartheta\sigma$; \textbf{break}}
+    $\sigma\leftarrow\sigma^+$\;
+   }
+   \lIf{$\sigma\le\tau_\sigma\mathrm{SD}(y)$}{\textbf{break}}
    }
    $v_\beta\leftarrow R_\beta(\beta,r,\sigma,\lambda_\ell)$;
    \addition{$v_\sigma\leftarrow R_\sigma(r,\sigma)$}\;
    \lIf{$\max(v_\beta,\addition{v_\sigma})\le\epsilon$}{$\kappa\leftarrow1$; \textbf{break}}
   }
   \addition{\If{$\kappa=0$}{
-   $(\beta^{\rm L},v,\kappa_{\rm L})\leftarrow\mathrm{LADBoundary}(X,y,\lambda_\ell,\rho,a,\epsilon)$\;
+   \lIf{$\kappa_{\rm L}=-1$}{$(\beta^{\rm L},v,\kappa_{\rm L})\leftarrow\mathrm{LADBoundary}(X,y,\lambda_\ell,\rho,a,\epsilon)$}
    \lIf{$F_{\lambda_\ell}(\beta^{\rm L},0)\le F_{\lambda_\ell}(\beta,\sigma)$}{$(\beta,\sigma,\kappa)\leftarrow(\beta^{\rm L},0,\kappa_{\rm L})$}
   }}
  }
@@ -411,25 +422,24 @@ $\widehat\beta_0\leftarrow0$; \addition{$\widehat\sigma_0\leftarrow\sigma^{(0)}$
 
 | Line | Instruction |
 |--:|:--|
-| 1 | **Input:** $X,y,\lambda_1\ge\cdots\ge\lambda_L>0,\rho,\sigma^{(0)},\epsilon>0,K\in\mathbb N_+$; [$a,\tau_\sigma>0,B\in\mathbb N_+$.]{.addition} |
+| 1 | **Input:** $X,y,\lambda_1\ge\cdots\ge\lambda_L>0,\rho,\sigma^{(0)},\epsilon>0,K\in\mathbb N_+$; [$a,\tau_\sigma>0,B\in\mathbb N_+,0<\vartheta<1$.]{.addition} |
 | 2 | $\widehat\beta_0\leftarrow0$; [$\widehat\sigma_0\leftarrow\sigma^{(0)}$.]{.addition} |
 | 3 | **For** $\ell=1,\ldots,L$ **do** |
-| 4 | $\beta\leftarrow\widehat\beta_{\ell-1},\quad r\leftarrow y-X\beta$; [$\sigma\leftarrow\widehat\sigma_{\ell-1}$]{.addition}; $\kappa\leftarrow0$. |
-| 5 | [**If** $\sigma=0$: $(\beta^{\rm L},v,\kappa)\leftarrow\mathrm{LADBoundary}(X,y,\lambda_\ell,\rho,a,\epsilon)$; **if** $\kappa=1$: $\beta\leftarrow\beta^{\rm L}$; **else** $\sigma\leftarrow\sigma^{(0)}$; **end if; end if**.]{.addition} |
+| 4 | $\beta\leftarrow\widehat\beta_{\ell-1},\quad r\leftarrow y-X\beta,\quad\kappa\leftarrow0$; [$\sigma\leftarrow\widehat\sigma_{\ell-1},\quad\kappa_{\rm L}\leftarrow-1$.]{.addition} |
+| 5 | [**If** $\sigma=0$: $(\beta^{\rm L},v,\kappa_{\rm L})\leftarrow\mathrm{LADBoundary}(X,y,\lambda_\ell,\rho,a,\epsilon)$; **if** $\kappa_{\rm L}=1$: $\beta\leftarrow\beta^{\rm L},\kappa\leftarrow1$; **else** $\sigma\leftarrow\sigma^{(0)}$; **end if; end if**.]{.addition} |
 | 6 | **If** $\kappa=0$: **for** $k=1,\ldots,K$ **do** |
-| 7 | [**If** $r=0$ **or** $2na\ge\rho^2\#\{i:r_i\ne0\}$: **break**.]{.addition} |
-| 8 | [**For** $b=1,\ldots,B$: $\sigma\leftarrow\{(2an)^{-1}\sum_i\min(r_i^2,\rho^2\sigma^2)\}^{1/2}$; **end for**.]{.addition} |
-| 9 | [**If** $\sigma\le\tau_\sigma\mathrm{SD}(y)$: **break**.]{.addition} |
-| 10 | [$\delta\leftarrow\rho\sigma,\quad\eta\leftarrow\sigma\lambda_\ell$.]{.addition} |
-| 11 | **For** $j=1,\ldots,p$ **do** |
-| 12 | $u\leftarrow r+X_j\beta_j,\quad\beta_j^-\leftarrow\beta_j$. |
-| 13 | $\beta_j\leftarrow\mathrm{ExactHuberCoordinate}(u,X_j,\delta,\eta)$. |
-| 14 | $r\leftarrow r-X_j(\beta_j-\beta_j^-)$; **end for**. |
-| 15 | $v_\beta\leftarrow R_\beta(\beta,r,\sigma,\lambda_\ell)$; [$v_\sigma\leftarrow R_\sigma(r,\sigma)$.]{.addition} |
-| 16 | **If** $\max(v_\beta,v_\sigma)\le\epsilon$: $\kappa\leftarrow1$; **break**; **end for**. |
-| 17 | [**If** $\kappa=0$: $(\beta^{\rm L},v,\kappa_{\rm L})\leftarrow\mathrm{LADBoundary}(X,y,\lambda_\ell,\rho,a,\epsilon)$; **if** $F_{\lambda_\ell}(\beta^{\rm L},0)\le F_{\lambda_\ell}(\beta,\sigma)$: $(\beta,\sigma,\kappa)\leftarrow(\beta^{\rm L},0,\kappa_{\rm L})$; **end if; end if; end if**.]{.addition} |
-| 18 | $(\widehat\beta_\ell,\widehat\sigma_\ell,\kappa_\ell)\leftarrow(\beta,\sigma,\kappa)$; **end for**. |
-| 19 | **Return** $(\widehat\beta_\ell,\widehat\sigma_\ell,\kappa_\ell)_{\ell=1}^L$. |
+| 7 | [$\delta\leftarrow\rho\sigma,\quad\eta\leftarrow\sigma\lambda_\ell$.]{.addition} |
+| 8 | **For** $j=1,\ldots,p$ **do** |
+| 9 | $u\leftarrow r+X_j\beta_j,\quad\beta_j^-\leftarrow\beta_j$. |
+| 10 | $\beta_j\leftarrow\mathrm{ExactHuberCoordinate}(u,X_j,\delta,\eta)$. |
+| 11 | $r\leftarrow r-X_j(\beta_j-\beta_j^-)$; **end for**. |
+| 12 | [**For** $b=1,\ldots,B$: $\sigma^+\leftarrow\{(2an)^{-1}\sum_i\min(r_i^2,\rho^2\sigma^2)\}^{1/2}$; **if** $\sigma^+=0$: $\sigma\leftarrow\vartheta\sigma$; **break**; **end if**; $\sigma\leftarrow\sigma^+$; **end for**.]{.addition} |
+| 13 | [**If** $\sigma\le\tau_\sigma\mathrm{SD}(y)$: **break**.]{.addition} |
+| 14 | $v_\beta\leftarrow R_\beta(\beta,r,\sigma,\lambda_\ell)$; [$v_\sigma\leftarrow R_\sigma(r,\sigma)$.]{.addition} |
+| 15 | **If** $\max(v_\beta,v_\sigma)\le\epsilon$: $\kappa\leftarrow1$; **break**; **end if; end for**. |
+| 16 | [**If** $\kappa=0$: **if** $\kappa_{\rm L}=-1$: $(\beta^{\rm L},v,\kappa_{\rm L})\leftarrow\mathrm{LADBoundary}(X,y,\lambda_\ell,\rho,a,\epsilon)$; **end if**; **if** $F_{\lambda_\ell}(\beta^{\rm L},0)\le F_{\lambda_\ell}(\beta,\sigma)$: $(\beta,\sigma,\kappa)\leftarrow(\beta^{\rm L},0,\kappa_{\rm L})$; **end if; end if; end if**.]{.addition} |
+| 17 | $(\widehat\beta_\ell,\widehat\sigma_\ell,\kappa_\ell)\leftarrow(\beta,\sigma,\kappa)$; **end for**. |
+| 18 | **Return** $(\widehat\beta_\ell,\widehat\sigma_\ell,\kappa_\ell)_{\ell=1}^L$. |
 
 :::
 
@@ -439,12 +449,17 @@ we initialize the coefficients and scale at the preceding solution,
 following the warm-start strategy of @friedman2010. The parameter
 $\lambda_\ell$ remains fixed throughout this fit.
 
-Within a fit, we update scale while holding the coefficients fixed.
-At the resulting positive scale, we set $\delta=\rho\sigma$ and
+Within a fit, we first update the coefficients at positive scale.
+We set $\delta=\rho\sigma$ and
 $\eta=\sigma\lambda_\ell$ and apply the exact coefficient subroutine
 in Algorithm 3. Thus both the residual threshold and the coefficient
 penalty change with scale, while the scalar minimization remains the
-same. We update the residuals after each coordinate and check all
+same. We then apply the MM scale update with the coefficients fixed.
+If this update gives zero, we use $\vartheta\sigma$ with $0<\vartheta<1$
+instead. A zero MM update requires $r=0$, so the scale-dependent part
+of the objective is $a\sigma$ and this contraction decreases it.
+The next sweep can therefore change an interpolating coefficient vector
+before we reconsider the boundary. We update the residuals after each coordinate and check all
 coefficients at the current scale, since a scale change can alter the
 set of nonzero coefficients. As in Algorithm 1, we display full cyclic
 sweeps. We describe working-set shortcuts in Section 3.4.
@@ -491,7 +506,10 @@ the coefficient and scale estimates converge. For the full cyclic MM/CD scheme i
 accumulation point is a global minimizer if all intermediate iterates lie in
 a compact set bounded away from zero scale and the scalar coefficient
 minimizers are unique. The sequence itself then converges if the joint
-minimizer is unique. Supplement S9 gives the argument and its relation to
+minimizer is unique. For $\lambda_0>0$, the objective bounds
+$\|\beta\|_1$ and $\sigma$. Separation from zero scale and uniqueness
+of the scalar minimizers remain additional assumptions. Supplement S9 gives
+the argument and its relation to
 coordinate and successive-upper-bound minimization
 [@tseng2001; @razaviyayn2013]. These assumptions are not automatic in
 high-dimensional designs or on paths approaching zero scale.
@@ -565,8 +583,7 @@ solving the same objective, without selecting a predictive model. In the
 statistical comparisons of Sections 4.3 and 5, we select tuning parameters
 by cross-validation whenever the estimator has parameters to select.
 For concomitant fits, we fix $\rho$ and $a$ in advance. Jointly estimating
-$\sigma$ does not
-require an additional cross-validation step.
+$\sigma$ does not require an additional cross-validation step.
 
 For method $m$ and candidate setting $\theta$, we use the pooled validation
 mean squared error
@@ -584,15 +601,19 @@ $\mathcal V_k$ is validation fold $k$, and
 $\widehat\mu_{m,\theta}^{(-k)}$ is fitted using the remaining observations.
 Methods compared on the same dataset use the same folds. We use three
 folds in the Adaptive Huber examples and five in the real-data applications.
-We fit any
-centering, scaling, gene filtering, and data-dependent penalty or threshold
-calibration within each training fold. Predictions are returned to the
+We use only the training observations for centering, scaling and gene
+filtering.
+We also recalibrate data-dependent penalty and threshold grids within each
+fold, except when retaining the native Adaptive Huber software's full-sample
+grid construction in Section 4.3.2. Predictions are returned to the
 original response scale before evaluating @eq-selection. The setting
 $\theta$ identifies a grid position and, for Adaptive Huber, a threshold
 multiplier. After selection, we repeat preprocessing and calibration on
 all training observations and refit. Test responses do not enter this
-procedure. We select only settings $\theta\in\Theta_m$ for which every training-fold
-fit meets the numerical tolerances.
+procedure. For the coordinate-descent fits, we select only settings
+$\theta\in\Theta_m$ for which every training-fold fit meets the numerical
+tolerances. Native Adaptive Huber uses its own CV stopping rule, with
+independent optimality checks of the selected full-sample fit (Supplement S11).
 
 ## Comparison of fixed-scale and concomitant coordinate descent
 
@@ -610,8 +631,6 @@ $$
  \beta_0=(2,0,1.5,0,0.8,0,0,1,0,1.75,0,0,0.75,0,0,0.3,
           \underbrace{0,\ldots,0}_{p-16})^\top.
 $$ {#eq-manuscript-18}
-The sixteen displayed entries are followed by $p-16$ zeros, giving
-$\beta_0\in\mathbb R^p$ for each $p\in\{100,500,1000\}$.
 We define $R_d(c)=(c^{|j-k|})_{j,k=1}^d$ and $q=\lfloor p/2\rfloor$.
 The predictor rows are independent and follow one of four distributions:
 
@@ -656,64 +675,46 @@ $$
  \ell=1,\ldots,L_{\rm sim},
 $$ {#eq-simulation-path}
 with $\delta_0=0.5$, $L_{\rm sim}=100$ and $\tau_{\rm sim}=0.05$.
-Thus the last penalty is $0.05\Lambda_{\rm sim}$, and
-$\Lambda_{\rm sim}$ itself is not a fitted path point. This sequence follows
-the original experimental script.
+This path follows the original experimental script.
 
 Fixed-scale CD (R/C) uses $\delta=\delta_0$. Fixed-scale CD (Python) uses
 $\rho=0.5$ and $\sigma=1$. Concomitant CD uses $\rho=0.5$,
-$a=a_{\rm G}(0.5)$ and $\sigma^{(0)}=1$. At path point $\ell$, we set
-$\lambda=\lambda_\ell^{\rm sim}$ in @eq-rome and
-$\lambda_0=\lambda_\ell^{\rm sim}$ in @eq-concomitant. For Concomitant CD,
-the scalar coefficient problem therefore uses
-$\eta_\ell^{(k)}=\sigma_\ell^{(k)}\lambda_\ell^{\rm sim}$ at iteration $k$.
-Both Python methods use the same coefficient routines and Newton steps.
-Their coefficient problems coincide initially, but scale estimation
-subsequently changes both threshold and penalty.
+$a=a_{\rm G}(0.5)$ and $\sigma^{(0)}=1$. Both Python methods use the
+same coefficient routines and Newton steps.
+Supplement S3 gives the parameter conversion along the path.
 
-@fig-rome shows the Huber CPU time along each regularization path, using
-one BLAS thread. We subtract the separately recorded LAD-lasso boundary CPU
-time from each dataset's total path time before computing the means and
-standard deviations. The remaining time includes coefficient and scale
-updates, internal optimality checks and path bookkeeping. Boundary CPU time
-is reported separately in Supplement S3. Compilation, data loading, and
-independent assessment of the returned solutions are excluded. Each path contains
-100 penalties. Fixed-scale CD (Python) and Concomitant CD use the same coefficient
-tolerance, with an additional scale condition for concomitant estimation.
-The original `rome` [@kim2025exact] stopping rule is based on changes between successive
-iterates. Its tolerance is therefore not directly comparable with the
-Python optimality tolerances.
+@fig-rome shows Huber CPU time along each regularization path, using
+one BLAS thread. We exclude LAD-lasso boundary computations and report
+them separately in Supplement S3. Fixed-scale CD (Python) and Concomitant
+CD use the same coefficient tolerance, with an additional scale condition
+for concomitant estimation. The original `rome` [@kim2025exact] stopping
+rule is based on changes between successive iterates and is not directly
+comparable with the Python optimality tolerances.
 
 The estimates from Fixed-scale CD (Python) and Concomitant CD meet their optimality
-tolerances at every penalty on 333 and 315 of the 360 paths, respectively.
-Across all 36,000 penalties, 73 fixed-scale and 89 concomitant estimates
+tolerances at every penalty on 333 and 316 of the 360 paths, respectively.
+Across all 36,000 penalties, 73 fixed-scale and 91 concomitant estimates
 fall outside these tolerances. Their computation remains included in the
 timings. Open symbols identify the affected settings. Supplement S3 gives
 independent bounds on objective error and an assessment of the original
 implementation.
 
-The two Python methods share their coefficient routines, so their comparison
-shows the computational effect of extending the fixed-scale method. This
-includes changes to the coefficient problems as scale evolves and, in some
-cases, the solution of a LAD-lasso boundary problem. The R/C comparison also
-reflects differences in implementation and stopping rules. Consequently,
-these path times measure the cost of fitting each estimator, including its
-accuracy checks, rather than the isolated cost of updating scale.
+The comparison between the two Python methods assesses the cost of
+estimating scale within the same implementation. This cost includes changes
+to the coefficient problems as scale evolves. The R/C comparison also
+reflects differences in implementation and stopping rules. We therefore
+interpret these timings as comparisons of path-fitting costs with the
+respective stopping rules.
 
 ![Huber CPU time along 100-penalty regularization paths on the four original simulation designs. The separately measured LAD-lasso boundary CPU time is excluded and reported in Supplement S3. Remaining time includes coefficient and scale updates, internal checks and path bookkeeping. Points and bars show means and standard deviations over ten independent datasets. Open symbols identify settings containing an estimate outside the Python optimality tolerances. All 360 datasets are retained.](../analysis/outputs/paper-figures/rome-timing.pdf){#fig-rome width=100%}
 
 ## Comparison with path-following and Douglas–Rachford splitting
 
-We first compare computation times for three methods solving the same
-concomitant Huber problem as its dimensions increase. We then examine
-coefficient and scale convergence on one full-rank example. We use $n\in\{50,100,200\}$ at $p=2n$ and
+We compare computation times for three methods solving the same
+concomitant Huber problem as its dimensions increase. We use
+$n\in\{50,100,200\}$ at $p=2n$ and
 $p\in\{100,200,400\}$ at $n=100$. For each setting, we generate independent
-$Z_{ij}\sim N(0,1)$ and standardize each predictor as
-$$
- X_{ij}=\frac{Z_{ij}-\overline Z_j}{s_j},\qquad
- \overline Z_j=\frac1n\sum_i Z_{ij},\qquad
- s_j^2=\frac1n\sum_i(Z_{ij}-\overline Z_j)^2.
-$$ {#eq-manuscript-24}
+Gaussian predictors, which we center and scale to unit empirical variance.
 The response follows @eq-simulation-response with a different sparse vector,
 $$
  \beta_{0j}^{\rm R4}=S_j A_j\mathbf1_{\{j\le10\}},\qquad
@@ -728,7 +729,7 @@ We compare Concomitant CD with path-following, building on
 Gaines, Kim and Zhou [-@gaines2018], and Douglas–Rachford (DR) splitting
 [@combettes2018; @combettes2020] for the same unconstrained objective
 @eq-concomitant. We use the implementations in the merged PR60 revision of `c-lasso`
-[@simpson2020], pinned to commit `d22da8d`. Its concomitant Huber formulation, denoted R4, uses twice
+[@simpson2020]. Its concomitant Huber formulation, denoted R4, uses twice
 our Huber loss. The parameter conversion is
 $$
  \lambda_{\rm classo}=2n\lambda_0,\qquad e=2na.
@@ -738,33 +739,22 @@ constraints. We use the modified path-following method implemented in
 `c-lasso` [@simpson2020], which allows for concomitant estimation through
 a mean-shift representation. This extension is provided by `c-lasso`,
 rather than the original algorithm of @gaines2018.
-Supplement S4 gives the implementation details, the full parameter conversion,
-the choice of DR metric, and the common optimality conditions.
+Supplement S4 gives the source revision, implementation details and
+common optimality conditions.
 
-We fit each dataset at a prescribed penalty, without CV. This comparison
-concerns numerical solutions of the same objective. We define
-$$
- \sigma_{\rm init}=\max\left\{
-  \frac{\mathrm{median}_i|y_i-\mathrm{median}_k y_k|}
-       {c_{\rm MAD}},\,10^{-6}\right\},\qquad c_{\rm MAD}=0.67448975,
-$$ {#eq-manuscript-27}
-$$
- \Lambda_{\rm R4}=\frac1n
-    \left\|X^\top\psi_\rho(y/\sigma_{\rm init})\right\|_\infty,
- \qquad \lambda_0=0.6\Lambda_{\rm R4}.
-$$ {#eq-r4-penalty}
-The lower bound above is used only for initialization.
-Each estimate must satisfy the common coefficient and
-scale tolerances $\epsilon_{\rm R4}$ and relative objective tolerance
-$\epsilon_{\rm obj}$. We time the numerical computation after constructing the model and its
-Gram matrix. Preparation and total costs are saved with the numerical results.
+We fit each dataset at the common prescribed penalty
+$\lambda_0=0.6\Lambda_{\rm R4}$, without CV. Supplement S4 defines
+$\Lambda_{\rm R4}$ and the initial scale. We require each estimate to satisfy
+common coefficient, scale and relative objective tolerances. We measure
+wall-clock computation time after constructing the model and its Gram
+matrix. Preparation and total costs are recorded separately.
 
 Concomitant CD and path-following meet the accuracy requirements in
 all 30 fits. DR meets them in 27 fits and reaches its 5000-iteration limit
 on one dataset in all three repeats. We compute the timing summaries from
 repetitions meeting the accuracy requirements for all three methods. At $n=200,p=400$, the median computation times
-are 6.74 ms for Concomitant CD, 143.35 ms for path-following, and
-4987.63 ms for DR (@fig-r4). These differences reflect both the methods
+are 2.99 ms for Concomitant CD, 124.43 ms for path-following, and
+4551.09 ms for DR (@fig-r4). These differences reflect both the methods
 and their implementations. The coordinate updates are compiled, whereas
 the `c-lasso` iterations execute in Python.
 
@@ -772,8 +762,8 @@ the `c-lasso` iterations execute in Python.
 
 @fig-equivalence shows selected coefficients and scale for a full-rank
 $n=80,p=40$ example. The final coefficient differences from path-following are
-$4.4\times10^{-8}$ for Concomitant CD and $3.7\times10^{-9}$ for DR. Scale differences
-are $3.9\times10^{-8}$ and $7.3\times10^{-9}$. The iteration axes describe convergence within each method and do not
+$5.0\times10^{-8}$ for Concomitant CD and $3.7\times10^{-9}$ for DR. Scale differences
+are $4.8\times10^{-8}$ and $7.3\times10^{-9}$. The iteration axes describe convergence within each method and do not
 compare computational cost.
 
 ![Convergence to the path-following solution. The upper panels show three selected coefficients for Concomitant CD and Douglas–Rachford splitting. The lower panels show scale and joint distance $\|\beta-\widehat\beta\|_2+|\sigma-\widehat\sigma|$. Coefficient colors and line styles identify the same three coefficients in both upper panels and are independent of the method colors below. Dotted horizontal lines indicate the path-following estimates. Iterations have different computational costs in the two methods.](../analysis/outputs/paper-figures/r4-trajectory.pdf){#fig-equivalence width=100%}
@@ -825,10 +815,8 @@ for this coefficient-error comparison.
 Both Huber estimators use the same compiled Python coefficient updates.
 Thus the adaptive-Huber fit times describe this implementation of the
 estimator, rather than the paper's LAMM method or the R package.
-We use tolerance $10^{-8}$, at most 10000 sweeps, and eight MM scale steps
-for Concomitant CD. Final-fit CPU time is the median of five repeats,
-with compilation and independent optimality checks excluded. Threshold
-selection is measured separately.
+We report final-fit CPU time separately from threshold selection.
+Supplement S1 gives the numerical controls and timing repetitions.
 
 ~~~{=latex}
 \clearpage
@@ -860,68 +848,61 @@ $$
  \beta_0^{\rm HD}=(5,-2,0,0,3,0,\ldots,0)^\top.
  \end{gathered}
 $$ {#eq-manuscript-31}
-The predictors and errors are independent. We use ten independent datasets,
-without an intercept or predictor standardization. We compare two
-$\ell_1$-penalized estimators. Concomitant CD retains $\rho=1.345$ and
-$a=a_{\rm G}(1.345)$. For Adaptive Huber, we use the default tuning-grid
-construction in the author-linked I-LAMM software [@ilammsoftware], with
-its Lasso penalty option. The software constructs 30 logarithmically
-spaced penalties from $0.01\Lambda_{\rm LS}$ to $\Lambda_{\rm LS}$, where
+The predictors and errors are independent. We consider ten replications,
+without an intercept or predictor standardization. We compare Concomitant
+CD, with $\rho=1.345$ and $a=a_{\rm G}(1.345)$, with the authors'
+R/C++ implementation of Adaptive Huber regression [@ilammsoftware], using
+its Lasso penalty. We use the candidate grids
 $$
- \Lambda_{\rm LS}=\max\left\{
- |\overline y|,\frac1n\|X^\top y\|_\infty\right\}.
-$$ {#eq-adaptive-software-penalty}
-A preliminary least-squares Lasso fit is selected by three-fold CV on this
-grid. From its residuals $r_i^{\rm LS}=y_i-X_i^\top\widehat\beta_{\rm LS}$,
-we compute
+ \begin{aligned}
+ \lambda_j^{\rm AH}
+ &=\Lambda_{\rm LS}(0.01)^{1-j/29},
+ &&j=0,\ldots,29,\\
+ \tau_t^{\rm AH}
+ &=2^t\widehat s_{\rm MAD}\sqrt{\frac{n}{\log(np)}},
+ &&t=-2,\ldots,2,\\
+ \lambda_{0,k,\ell}^{\rm HD}
+ &=\Lambda_{{\rm joint},k}(0.01)^{\ell/20},
+ &&\ell=0,\ldots,20.
+ \end{aligned}
+$$ {#eq-highdim-cv-grids}
+Here $\Lambda_{\rm LS}$ and $\widehat s_{\rm MAD}$ are the software's
+penalty maximum and preliminary residual scale. We denote the concomitant
+null-model penalty on training fold $k$ by $\Lambda_{{\rm joint},k}$.
+Supplement S11 gives their definitions. We select the penalty for both
+methods by three-fold CV using @eq-selection and jointly select
+$(\lambda_j^{\rm AH},\tau_t^{\rm AH})$ for Adaptive Huber. We retain its
+full-sample grid construction, whereas the concomitant grid is calibrated
+within each training fold. Both methods use the same folds. The Adaptive
+Huber software defaults differ from the tuning prescription in Section 6.1
+of @sun2020adaptive.
+
+For $n_{\rm test}=1000$ independent test observations, we report
 $$
- \widehat s_{\rm MAD}=
- \frac{\mathrm{median}_i|r_i^{\rm LS}-\mathrm{median}_k r_k^{\rm LS}|}
- {0.6744898},\qquad
- \tau_j=2^j\widehat s_{\rm MAD}\sqrt{\frac{n}{\log(np)}},
- \quad j=-2,-1,0,1,2.
-$$ {#eq-adaptive-software-threshold}
-We jointly select the penalty and threshold from these 150 pairs by
-the native three-fold CV routine. This routine constructs both grids once
-on the full sample, then uses contiguous folds of sizes 166, 166 and 168.
-Its pooled validation residual norm gives the same ranking as @eq-selection.
-These software defaults differ from the constant-based tuning prescription
-in Section 6.1 of @sun2020adaptive. Supplement S11 gives the software
-version and implementation details.
+ E_\beta=\|\widehat\beta-\beta_0^{\rm HD}\|_2,\qquad
+ E_{\rm pred}=\frac1{n_{\rm test}}
+ \|X_{\rm test}(\widehat\beta-\beta_0^{\rm HD})\|_2^2.
+$$ {#eq-highdim-errors}
+Thus prediction error is measured against the regression mean.
+We report selection CPU time,
+including calibration, CV and an initial refit, separately from final-fit
+CPU time. Supplement S11 gives the timing protocol and optimality checks.
 
-For Concomitant CD, we retain 21 logarithmically spaced penalties
-$$
- \Lambda_{\rm joint}
- =\frac1n\left\|X^\top\psi_\rho(y/\widehat\sigma_{\rm null})\right\|_\infty,
- \qquad \lambda_{0\ell}=\Lambda_{\rm joint}\,0.01^{\ell/20},\qquad
- \ell=0,\ldots,20,
-$$ {#eq-manuscript-33}
-where $\widehat\sigma_{\rm null}$ minimizes the perspective objective at
-$\beta=0$. We select the penalty by @eq-selection using the same three
-folds. Each method therefore uses its own specified calibration.
-
-We run Adaptive Huber with the authors' unchanged R/C++ implementation.
-We retain its native CV tolerance $10^{-3}$ and limit of 500 iterations,
-then refit the selected pair with tolerance $10^{-8}$ and a limit of 10000
-iterations. Concomitant CD uses the same three folds, with tolerance
-$10^{-5}$ during CV and $10^{-8}$ for final fits. It recalculates its
-null-model penalty on each training fold.
-
-We report selection CPU time, including calibration, CV and an initial
-selected refit, separately from the median CPU time of five final fits
-from zero coefficients. Compilation, R startup, file transfer and the
-independent checks of the native final fits are excluded. We check the
-selected fits against their coefficient optimality conditions and the
-concomitant scale condition. Coefficient error uses $\beta_0^{\rm HD}$,
-and prediction error uses $X_{\rm test}\beta_0^{\rm HD}$ on 1000 independent
-Gaussian predictor rows. This avoids adding infinite-variance test noise
-to the prediction criterion.
+~~~{=latex}
+\Needspace{12\baselineskip}
+~~~
 
 {{< include ../analysis/outputs/paper-figures/adaptive-highdim.qmd >}}
 
-: High-dimensional comparison under the sparse regression design of @sun2020adaptive. Errors and support sizes are means with standard deviations over ten datasets. Adaptive Huber uses the native I-LAMM R/C++ implementation and its default grid constructions, with the Lasso option. We select penalties by CV for both methods and the robustification threshold by CV for Adaptive Huber. CPU times are medians across datasets. Selection includes calibration, CV and an initial selected refit. {#tbl-adaptive-highdim tbl-colwidths="[25,19,18,14,12,12]"}
+: High-dimensional comparison under the sparse regression design of @sun2020adaptive. Errors and support sizes are means with standard deviations over ten replications. CPU times are medians. Selection includes calibration, CV and an initial refit. Native selection times are retained from the verified earlier run. Both methods' final-fit times and Concomitant CD selection times are recomputed. {#tbl-adaptive-highdim tbl-colwidths="[25,19,18,14,12,12]"}
 
-{{< include ../analysis/outputs/paper-figures/adaptive-highdim-findings.qmd >}}
+We recover all three nonzero population coefficients with both methods in
+every replication. Coefficient and prediction errors are similar, with
+slightly smaller means for Concomitant CD. Concomitant CD selects fewer
+additional variables on average and requires less time for the final fit.
+The selection times reflect different searches over penalties and
+thresholds and do not isolate the cost of the coefficient updates.
+All selected fits satisfy the stated optimality requirements.
 
 # Real-data applications
 
@@ -979,7 +960,7 @@ scale.
 ## *B. subtilis* riboflavin data
 
 We next compare prediction on riboflavin data and examine agreement between
-Concomitant CD and AMP at a common selected penalty. The riboflavin benchmark has $n=71$ strains of *Bacillus subtilis* and
+Concomitant CD and AMP at a common penalty. The riboflavin benchmark has $n=71$ strains of *Bacillus subtilis* and
 $p=4088$ gene-expression predictors. Both gene expression and the response,
 riboflavin production, are log-transformed.
 The genome-array measurements originate from the experimental platform of
@@ -990,50 +971,27 @@ been used to study sparse variable selection with TREX [@lederer2015trex]
 and empirical Bayes regression [@bar2020].
 
 We use one split with $N_{\rm tr}=57$ training strains and 14 held-out
-strains, with seed 20261006. Within each training sample, we retain 500 genes
-by a deterministic greedy correlation filter [@perspectiveamp]. Starting
-with the largest-variance gene, we successively add the gene with the
-smallest maximum absolute correlation with those already selected.
-We then center the retained predictors and divide them by their population
-standard deviations. We center the response and divide it by its sample
-standard deviation, using denominator $n-1$. Every inner fold repeats the
-filter and transformations using only its training observations. The final
-training design has $n=57$ and $p=500$.
+strains. Within each training sample, we retain 500 genes using the
+correlation filter of @perspectiveamp, then center and scale the predictors
+and response. We repeat filtering and standardization within each CV
+training fold. Supplement S5 gives the filter and transformations.
 
 We compare Fixed-scale CD (Python) and Concomitant CD, with
 $\rho=1.345$ and $a=a_{\rm G}(1.345)$. Fixed-scale CD (Python) uses
-$\sigma=1$ after response standardization. All fits use the same centered
-problem without an additional fitted intercept. Unlike the glass fit,
-centering determines the intercept here.
-
-For each training fold, we use 121 penalties with method-specific maxima.
-We retain the original 21 grid positions and extend both paths to
-$0.001$ times their respective maxima. We define the initial fractions by
+$\sigma=1$ after response standardization. We fit the centered problem
+without an additional intercept. For method $m$ and training fold $k$,
+we define
 $$
- \begin{aligned}
- q_\ell&=(0.3)^{(\ell-1)/20},&&\ell=1,\ldots,21,\\
- q_{21+j}&=0.3\left(\frac{0.001}{0.3}\right)^{j/60},&&j=1,\ldots,60,\\
- \lambda_{m,k}^{\rm rib}(q)&=\Lambda_{m,k}^{\rm rib}q,
- &&q\in\mathcal Q.
- \end{aligned}
-$$ {#eq-riboflavin-path}
-We then add 40 fractions near the minima of the initial CV curves. With
-$k_{\rm fixed}=35$ and $k_{\rm joint}=16$, we define the common grid
-$$
- \mathcal Q=\{q_1,\ldots,q_{81}\}\cup
- \bigcup_{m\in\{\mathrm{fixed},\mathrm{joint}\}}
- \left\{q_{k_m-1}^{1-j/22}q_{k_m+1}^{j/22}:j=0,\ldots,22\right\}.
-$$ {#eq-riboflavin-refinement}
-Here, $\Lambda_{m,k}^{\rm rib}$ is the zero-coefficient penalty for that
-method's centered training problem. We select the minimum five-fold CV
-error separately for each method using @eq-selection. We complete every
-fold fit, including certified zero-scale LAD fits, before selection.
-The two CV curves have interior minima and increase towards their
-low-penalty plateaus. The selected fractions are 0.07859 for Fixed-scale
-CD (Python) and 0.41433 for Concomitant CD, corresponding to penalties
-0.04590 and 0.23014. We refit both estimators on all 57 training strains.
-The concomitant fit selects 22 genes and has estimated scale 0.22276 on
-the standardized-response scale. AMP convergence does not enter selection.
+ \lambda_{m,k}^{\rm rib}(q)=\Lambda_{m,k}^{\rm rib}q,
+ \qquad q\in\mathcal Q,\qquad
+ |\mathcal Q|=121,\quad \min\mathcal Q=10^{-3},\quad\max\mathcal Q=1.
+$$ {#eq-riboflavin-cv-grid}
+Here $\Lambda_{m,k}^{\rm rib}$ is the method's null-model penalty on the
+training fold. Supplement S5 gives the common set $\mathcal Q$. We select
+$q$ separately for each method by five-fold CV using @eq-selection.
+Both CV curves have interior minima.
+We refit the selected models on all 57 training strains. AMP convergence
+does not enter model selection.
 
 We evaluate test MSE divided by the training response variance, test $R^2$,
 and the number of selected genes. Both selected fits meet their coefficient
@@ -1047,13 +1005,13 @@ optimality tolerances, and the concomitant fit meets its scale tolerance.
 
 : Riboflavin prediction at independently CV-selected penalties. Test MSE is divided by the training response variance. CPU times are medians of five final fits, excluding filtering, cross-validation and compilation. {#tbl-riboflavin}
 
-![Riboflavin analysis after training-only decorrelation. Panel (a) shows cross-validation error with bands showing one standard error and vertical lines at the selected penalties. All 121 grid positions have accurate fits in every fold, including zero-scale solutions. Panel (b) shows the ten largest coefficients in absolute value among the 22 genes selected by Concomitant CD. Panels (c) and (d) show training and held-out predictions. AMP does not enter penalty selection.](../analysis/outputs/paper-figures/riboflavin.pdf){#fig-riboflavin width=100%}
+![Riboflavin analysis after training-only correlation filtering. Panel (a) shows cross-validation error with bands showing one standard error and vertical lines at the selected penalties. All 121 grid positions have accurate fits in every fold, including zero-scale solutions. Panel (b) shows the ten largest coefficients in absolute value among the 22 genes selected by Concomitant CD. Panels (c) and (d) show training and held-out predictions. AMP does not enter penalty selection.](../analysis/outputs/paper-figures/riboflavin.pdf){#fig-riboflavin width=100%}
 
 The held-out $R^2$ is 0.547 for Fixed-scale CD (Python) and 0.491 for
 Concomitant CD. Their normalized test MSEs are 1.015 and 1.142. Fixed-scale
 CD predicts slightly better on this split, while Concomitant CD selects
 fewer genes, with 22 nonzero coefficients compared with 32. These values describe one held-out split after
-decorrelation. The selected genes include SPOIISA, also reported by @bar2020.
+correlation filtering. The selected genes include SPOIISA, also reported by @bar2020.
 The fitted genes and predictions differ from analyses using
 the complete set of 4088 predictors. We therefore use the earlier studies
 to place the application in context rather than to rank prediction errors
@@ -1061,18 +1019,12 @@ across different data splits and preprocessing choices.
 
 **Numerical comparison with AMP.** We use the revised penalty-based AMP
 routine [@perspectiveamp], which recovers scale from its fitted support
-without a target support supplied by CD. For the standardized training
-design, the normalization is
-$$
- A=X/\sqrt n,\qquad B=\sqrt n\,\beta,\qquad
- \lambda_{\rm AMP}=\sqrt n\,\lambda_0.
-$$ {#eq-manuscript-37}
-At the CV-selected concomitant penalty, AMP overflows from zero
-initialization. We retain a separate common-penalty example at
+without a target support supplied by CD. At the CV-selected concomitant
+penalty, AMP overflows from zero initialization. We retain a separate common-penalty example at
 $\lambda_0=0.34316$, where both methods select eight genes. Their maximum
 coefficient difference is $3.90\times10^{-9}$ and their scale difference
-is $6.16\times10^{-9}$. Supplement S5 gives computation times and the AMP
-settings. This example assesses solution agreement and does not determine
+is $6.16\times10^{-9}$. Supplement S5 gives the normalization, computation
+times and AMP settings. This example assesses solution agreement and does not determine
 the models used for prediction.
 
 # Discussion

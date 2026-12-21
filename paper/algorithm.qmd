@@ -20,10 +20,10 @@ $I\leftarrow\{i:x_i\ne0\}$\;
  $b_i\leftarrow u_i/(dx_i)+\delta/|x_i|$\;
 }
 $S\leftarrow\sum_{i\in I}w_i\mathbf1_{\{a_i\le0<b_i\}}$\;
-$\{v_1<\cdots<v_M\}\leftarrow
-  (\{a_i:i\in I\}\cup\{b_i:i\in I\})\cap(0,\infty)$\;
+$\mathcal E\leftarrow\biguplus_{i\in I}\{(a_i,w_i),(b_i,-w_i)\}$\;
+$((v_m,J_m))_{m=1}^M\leftarrow
+  \mathrm{sort}_1\{(v,J)\in\mathcal E:v>0\},\quad v_1\le\cdots\le v_M$\;
 \For{$m=1,\ldots,M$}{
- $J_m\leftarrow\sum_{i\in I}w_i(\mathbf1_{\{a_i=v_m\}}-\mathbf1_{\{b_i=v_m\}})$\;
  \If{$S>0\ \mathrm{and}\ D+S(v_m-c)\ge0$}{\KwReturn{$d(c-D/S)$}}
  $D\leftarrow D+S(v_m-c)$;\quad $c\leftarrow v_m$;\quad $S\leftarrow S+J_m$\;
 }

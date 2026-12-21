@@ -65,7 +65,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install ".[research]"
-      - run: gh release download jcgs-draft-2026-12-17.1 --pattern paper-results.zip --dir dist
+      - run: gh release download jcgs-draft-2026-12-21 --pattern paper-results.zip --dir dist
       - run: python analysis/paper_archive.py rebuild
       - uses: actions/upload-artifact@v4
         with:

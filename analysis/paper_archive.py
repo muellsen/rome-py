@@ -12,7 +12,10 @@ import zipfile
 from pipeline import ROOT, OUT, digest, verify, capture, save
 
 SOURCES = ['analysis/paper_figures.py', 'analysis/configs/figures.json',
-           'analysis/paper_archive.py', 'analysis/pipeline.py', 'analysis/render_optimized.py']
+           'analysis/paper_archive.py', 'analysis/pipeline.py', 'analysis/render_optimized.py',
+           'analysis/manuscript_results.py',
+           'sources/legacy-kernels/fast_estimator.py',
+           'sources/legacy-kernels/qualified_path.py']
 DEFAULT = ROOT/'dist/paper-results.zip'
 
 

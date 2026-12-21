@@ -173,3 +173,11 @@ paper-archive:
 	$(PYTHON) analysis/paper_archive.py create
 paper-from-archive:
 	$(PYTHON) analysis/paper_archive.py rebuild
+
+.PHONY: adaptive-restart adaptive-restart-tables
+adaptive-restart: analysis/outputs/ilamm-install.provenance.json
+	$(PYTHON) analysis/adaptive_restart_revision.py
+	$(PYTHON) analysis/adaptive_lowdim_restart_revision.py
+
+adaptive-restart-tables:
+	$(PYTHON) analysis/adaptive_restart_display.py

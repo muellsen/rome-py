@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import warnings
 import numpy as np
 from .solver import HuberCD
-from .scale_solver import solve_scale_strategy
+from .restart_safe import solve_restart_safe
 from .scale_updates import METHODS
 from .boundary import boundary_solution
 
@@ -23,6 +23,7 @@ class FastHuberCD(HuberCD):
     scale_inner_tol: float | None = None
     scale_max_iter: int = 2000
     prox_gamma: float = 1.
+    boundary_contraction: float = .5
 
     def fit(self,X,y):
         X=np.asarray(X,dtype=float);y=np.asarray(y,dtype=float)
@@ -46,10 +47,11 @@ class FastHuberCD(HuberCD):
         if sigma is None:
             sigma=max(float(np.median(abs(y-np.median(y)))/.67448975),float(y.std())*1e-3,np.finfo(float).eps)
         if not np.isfinite(sigma) or sigma<=0:raise ValueError('Positive finite initial_scale required')
-        result=solve_scale_strategy(D,y,self.penalty,self.rho,self.scale_penalty,sigma,self.estimate_scale,
+        result=solve_restart_safe(D,y,self.penalty,self.rho,self.scale_penalty,sigma,self.estimate_scale,
                           self.tol,self.max_iter,self.fit_intercept,self.scale_mm_steps,
                           np.zeros(D.shape[1]),self.check_every,self.newton_every,
-                          METHODS[self.scale_update],inner_tol,self.scale_max_iter,self.prox_gamma)
+                          METHODS[self.scale_update],inner_tol,self.scale_max_iter,self.prox_gamma,
+                          boundary_contraction=self.boundary_contraction)
         b,self.scale_,self.n_iter_,history,ok,cb,cs,self.n_sweeps_,self.local_roots_,self.kink_sweeps_=result[:10]
         self.scale_inner_iterations_,self.inexact_scale_updates_=result[10:12]
         self.boundary_certificate_=None

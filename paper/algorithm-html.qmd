@@ -8,9 +8,9 @@
 | 4 | $d\leftarrow-\mathrm{sign}(g_0),\quad D\leftarrow dg_0+\eta,\quad c\leftarrow0,\quad I\leftarrow\{i:x_i\ne0\}$. |
 | 5 | **For** $i\in I$: $w_i\leftarrow x_i^2/n,\quad a_i\leftarrow u_i/(dx_i)-\delta/|x_i|,\quad b_i\leftarrow u_i/(dx_i)+\delta/|x_i|$; **end for**. |
 | 6 | $S\leftarrow\sum_{i\in I}w_i\mathbf1_{\{a_i\le0<b_i\}}$. |
-| 7 | $\{v_1<\cdots<v_M\}\leftarrow(\{a_i:i\in I\}\cup\{b_i:i\in I\})\cap(0,\infty)$. |
-| 8 | **For** $m=1,\ldots,M$ **do** |
-| 9 | $J_m\leftarrow\sum_{i\in I}w_i(\mathbf1_{\{a_i=v_m\}}-\mathbf1_{\{b_i=v_m\}})$. |
+| 7 | $\mathcal E\leftarrow\biguplus_{i\in I}\{(a_i,w_i),(b_i,-w_i)\}$. |
+| 8 | $((v_m,J_m))_{m=1}^M\leftarrow\mathrm{sort}_1\{(v,J)\in\mathcal E:v>0\},\quad v_1\le\cdots\le v_M$. |
+| 9 | **For** $m=1,\ldots,M$ **do** |
 | 10 | **If** $S>0$ **and** $D+S(v_m-c)\ge0$: **return** $d(c-D/S)$. |
 | 11 | $D\leftarrow D+S(v_m-c),\quad c\leftarrow v_m,\quad S\leftarrow S+J_m$; **end for**. |
 | 12 | **Return** $dc$. |

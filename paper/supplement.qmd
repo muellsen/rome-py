@@ -73,6 +73,24 @@ variant. The original unaccelerated solver remains available for audit.
 
 # S3. Boundary solutions and simulation accuracy {.unnumbered}
 
+**Simulation protocol.** The regularization path in @eq-simulation-path
+ends at $0.05\Lambda_{\rm sim}$. The null-model penalty
+$\Lambda_{\rm sim}$ itself is not a fitted path point. We use the indexing
+of the original experimental script [@kim2025exact].
+
+At path point $\ell$, we set
+$\lambda=\lambda_\ell^{\rm sim}$ in @eq-rome and
+$\lambda_0=\lambda_\ell^{\rm sim}$ in @eq-concomitant. For Concomitant CD,
+the scalar coefficient problem therefore uses
+$\eta_\ell^{(k)}=\sigma_\ell^{(k)}\lambda_\ell^{\rm sim}$ at iteration $k$.
+Both Python methods use the same coefficient routines and Newton steps.
+Their coefficient problems coincide initially, but scale estimation
+subsequently changes both threshold and penalty.
+
+We exclude compilation, data loading and independent assessment of the
+returned solutions from CPU time. The reported Huber time includes
+coefficient and scale updates, internal optimality checks and path
+bookkeeping. Both Python methods visit all 100 penalties.
 
 Very small scales require the closed perspective rather than a numerical
 scale floor. At $\sigma=0$, we solve the LAD-lasso linear program
@@ -87,7 +105,7 @@ $$
 $$ {#eq-supplement-04}
 and its objective $y^\top v/n$ agrees with the primal value.
 An unpenalized intercept instead requires $\mathbf1^\top v=0$.
-We center the LP dual for the intercept and rescale it to satisfy all dual
+We remove numerical drift from the zero-sum LP dual constraint and rescale the dual to satisfy all dual
 inequalities before evaluating the primal--dual gap. A boundary result is
 accepted only when the relative gap is at most $\epsilon$.
 A small scale triggers this check. It does not itself certify convergence.
@@ -133,12 +151,34 @@ implementation-audit materials.
 
 # S4. Path-following and Douglas–Rachford splitting {.unnumbered}
 
+For each setting, we generate independent
+$Z_{ij}\sim N(0,1)$ and standardize each predictor as
+$$
+ X_{ij}=\frac{Z_{ij}-\overline Z_j}{s_j},\qquad
+ \overline Z_j=\frac1n\sum_i Z_{ij},\qquad
+ s_j^2=\frac1n\sum_i(Z_{ij}-\overline Z_j)^2.
+$$ {#eq-manuscript-24}
+We use the same prescribed penalty for all three methods on each dataset.
+We define the initial scale by
+$$
+ \sigma_{\rm init}=\max\left\{
+  \frac{\mathrm{median}_i|y_i-\mathrm{median}_k y_k|}
+       {c_{\rm MAD}},\,10^{-6}\right\},\qquad c_{\rm MAD}=0.67448975,
+$$ {#eq-manuscript-27}
+$$
+ \Lambda_{\rm R4}=\frac1n
+    \left\|X^\top\psi_\rho(y/\sigma_{\rm init})\right\|_\infty,
+ \qquad \lambda_0=0.6\Lambda_{\rm R4}.
+$$ {#eq-r4-penalty}
+The lower bound above is used only for initialization.
+
 The R4 mean-shift Path-Alg uses the augmented concomitant least-squares data
 $$
  A_{\rm aug}=\sqrt2[X,\{\lambda_{\rm classo}/(2\rho)\}I_n],\qquad
  y_{\rm aug}=\sqrt2y,\qquad \sigma=\sigma_{\rm aug}/2.
 $$ {#eq-supplement-05}
-We use the merged PR60 source for both methods. Its path branch constructs
+We use the merged PR60 source, pinned to commit `d22da8d`, for both
+methods. Its path branch constructs
 an auxiliary least-squares (`R1`) path, with zero Gram correction by default.
 We construct and cache this same state before timing. The unconstrained
 DR implementation uses $c_{\rm DR}=1$ and its native residual stopping rule,
@@ -203,9 +243,9 @@ cross-validation grid has 49 eligible penalties instead of 50.
 
 ### Riboflavin preprocessing and penalty selection {.unnumbered}
 
-The outer split has 57 training and 14 held-out observations. All column
-selection, centering, and scaling are fitted within the relevant training
-sample. For standardized training columns, we define
+The outer split has 57 training and 14 held-out observations, with seed
+20261006. All column selection, centering and scaling are fitted within
+the relevant training sample. For standardized training columns, we define
 $c_{jk}=|\mathrm{cor}(X_j,X_k)|$. Starting with the largest-variance gene,
 we choose
 $$
@@ -218,6 +258,24 @@ Concomitant CD/AMP matrix uses the columns selected on the full outer
 training sample. The response is centered and divided by its sample
 standard deviation. Predictors are centered and divided by their population
 standard deviations. No additional intercept is optimized.
+
+We use a common grid of 121 relative penalties for both methods. We first
+define 81 fractions by
+$$
+ \begin{aligned}
+ q_\ell&=(0.3)^{(\ell-1)/20},&&\ell=1,\ldots,21,\\
+ q_{21+j}&=0.3\left(\frac{0.001}{0.3}\right)^{j/60},&&j=1,\ldots,60,\\
+ \lambda_{m,k}^{\rm rib}(q)&=\Lambda_{m,k}^{\rm rib}q,
+ &&q\in\mathcal Q.
+ \end{aligned}
+$$ {#eq-riboflavin-path}
+We add 40 fractions near the minima of the resulting CV curves. With
+$k_{\rm fixed}=35$ and $k_{\rm joint}=16$, we define the common grid
+$$
+ \mathcal Q=\{q_1,\ldots,q_{81}\}\cup
+ \bigcup_{m\in\{\mathrm{fixed},\mathrm{joint}\}}
+ \left\{q_{k_m-1}^{1-j/22}q_{k_m+1}^{j/22}:j=0,\ldots,22\right\}.
+$$ {#eq-riboflavin-refinement}
 
 For each method $m$ and training fold $k$, the path in
 @eq-riboflavin-path uses
@@ -232,34 +290,32 @@ $$
 $$ {#eq-supplement-10}
 The pooled validation MSE ranks all 121 fractions separately for each
 estimator. Fixed-scale CD (Python) selects fraction 0.07859 and
-Concomitant CD selects fraction 0.41433. We reuse the saved fold memberships,
+Concomitant CD selects fraction 0.41433. The full-training penalties are
+0.04590 and 0.23014, respectively. The concomitant scale estimate is
+0.22276 on the standardized-response scale. We reuse the saved fold memberships,
 filters and transformations, and recompute every validation prediction.
 Both curves have interior minima. Every one of the 1210 training-fold fits
 meets the coefficient and scale requirements, where applicable, and a
 relative primal--dual gap tolerance of $10^{-6}$ on the initial grid and $10^{-7}$ at the added positions. We certify 423 concomitant
 fits at zero scale. We do not exclude any grid position.
 
-The previous 5000-sweep budget left 17 concomitant fold fits unresolved.
-One positive-scale fit requires approximately 22000 sweeps with the original
-coefficient implementation. At smaller penalties, several fold solutions
-are on the LAD boundary. We use the optimized MM coordinate routine with
-objective-safeguarded support Newton steps and a 50000-sweep budget.
-We refine the positive-scale fits when necessary and use the LAD boundary
-certificate for zero-scale solutions. The initial coefficient tolerance is
-$10^{-6}$. Refinement uses $10^{-8}$ and at most 100000 sweeps.
-A separate audit refits the selected grid position and its two neighbors
-from zero coefficients at tolerances $10^{-8}$, with further refinement to
-$10^{-9}$. All 30 audit fits pass and both selected grid positions remain
-unchanged. The largest change in a standardized validation prediction is
-$4.90\times10^{-7}$. On the initial 81-position grid, the selected fractions
-were 0.07927 and 0.40536. Local refinement gives 0.07859 and 0.41433,
-with normalized test MSE changing from 1.017 to 1.015 for fixed scale
-and from 1.133 to 1.142 for concomitant scale. Thus, the denser grid does
-not reverse their held-out ranking on this split. We recompute the two full-training fits and their five
-repeated timings. No AMP convergence condition is imposed.
+We recompute the full 121-position paths with coefficient-first MM scale
+updates, preserving the saved folds, training-only filters and transformations.
+We allow 50000 sweeps initially, with safeguarded support Newton steps and
+full checks every five sweeps. Refinement uses tolerance $10^{-8}$ and at
+most 100000 sweeps. The selected full-training fits start from zero
+coefficients and use tolerance $10^{-9}$. We recompute their five repeated
+fit timings. AMP convergence does not enter model selection.
+
+For the standardized training
+design, the normalization is
+$$
+ A=X/\sqrt n,\qquad B=\sqrt n\,\beta,\qquad
+ \lambda_{\rm AMP}=\sqrt n\,\lambda_0.
+$$ {#eq-manuscript-37}
 
 For the separate solver comparison, we use the revised penalty-based AMP
-routine from the frozen 25 November 2026 Perspective AMP revision. It starts
+routine supplied with the Perspective AMP manuscript [@perspectiveamp], pinned by its source checksum. It starts
 with zero coefficients and a zero residual channel. Its coefficient
 recursion no longer requires a target support fraction, and its scale
 recovery uses the fitted support. The supplied routine does not implement
@@ -419,9 +475,24 @@ in its measured time. These results concern one selected dataset.
 # S9. Conditional convergence in the positive-scale interior {.unnumbered}
 
 We consider a fixed penalty and the full cyclic MM/CD scheme in exact
-arithmetic, with $B\ge1$ MM scale steps followed by an exact update of every
-coefficient in a fixed order. We omit finite stopping tolerances, working-set
-shortcuts and optional Newton steps from this statement. Suppose that all
+arithmetic, with an exact update of every coefficient in a fixed order
+followed by $B\ge1$ MM scale steps. We omit finite stopping tolerances, working-set
+shortcuts and optional Newton steps from this statement. For $\lambda_0>0$,
+nonnegativity of the perspective loss gives
+$$
+ a\sigma+\lambda_0\|\beta\|_1
+ \le F_{\lambda_0}(\beta,\sigma)
+ \le F_{\lambda_0}(\beta^{(0)},\sigma^{(0)})
+$$ {#eq-convergence-sublevel}
+along the iterations. Thus the closed sublevel set is bounded, but this
+bound does not keep scale away from zero. If we include an unpenalized
+intercept, the same inequality bounds the penalized coefficients and scale.
+The inequality
+$\widetilde h_\rho(\sigma,u)\ge\rho|u|-\rho^2\sigma/2$
+then bounds the residuals and hence the intercept. For $\lambda_0=0$,
+we require boundedness separately.
+
+We assume that all
 outer and intermediate iterates belong to a compact set
 $\mathcal K\subset\mathbb R^p\times[\underline\sigma,\overline\sigma]$,
 where $0<\underline\sigma\le\overline\sigma<\infty$, and that each scalar
@@ -438,13 +509,29 @@ $$
  Q(\sigma\mid t)=\frac{A(t)}{2n\sigma}+a\sigma+C(t),\qquad
  A(t)=\sum_i\min\{r_i(\beta)^2,\rho^2t^2\}.
 $$ {#eq-supplement-16}
-The positive lower bound on all intermediate scales implies $A(t)>0$ at
-such a state. Thus the surrogate is strictly convex in $\sigma>0$.
-A scale step with zero limiting decrease must leave the scale unchanged,
-and first-order tangency gives $R_\sigma=0$. Each exact coefficient step
-also has zero limiting decrease. Uniqueness of its scalar minimizer implies
-that it leaves that coefficient unchanged. All intermediate limiting states
-therefore coincide, and every coefficient satisfies its optimality condition.
+If $A(t)=0$, all limiting residuals vanish. Along a subsequence of positive
+MM proposals, @eq-mm-scale would then give scales tending to zero,
+contradicting the lower bound $\underline\sigma$. Along a subsequence of
+exactly zero proposals, Algorithm 2 instead contracts the scale by
+$\vartheta\in(0,1)$. The limiting objective decrease is then
+$a(1-\vartheta)t>0$, also a contradiction. Hence $A(t)>0$ at every
+limiting scale-step state, and the surrogate is strictly convex in
+$\sigma>0$. For an MM update $s$, majorization gives
+$$
+ 0\le Q(t\mid t)-Q(s\mid t)
+ \le F_{\lambda_0}(\beta,t)-F_{\lambda_0}(\beta,s).
+$$ {#eq-convergence-surrogate-decrease}
+Zero limiting objective decrease therefore implies zero limiting surrogate
+decrease. By continuity and uniqueness of the surrogate minimizer, the
+scale is unchanged at the limit. First-order tangency then gives
+$R_\sigma=0$.
+
+For each exact coefficient update, continuity of the objective implies
+that the limiting updated coefficient minimizes its scalar subproblem.
+The preceding coefficient has the same limiting objective value and is
+therefore also a minimizer. Uniqueness forces the two coefficients to agree.
+All intermediate limiting states therefore coincide, and every coefficient
+satisfies its optimality condition.
 The differentiability of the perspective loss at positive scale and the
 separability of the $\ell_1$ penalty give $R_\beta=0$. Joint convexity then
 implies global optimality. If the minimizer is unique, compactness and the
@@ -510,16 +597,40 @@ to 30 penalties, five thresholds and three folds. Its default penalty
 family is SCAD. We explicitly select Lasso to compare sparse Huber
 estimators with the same coefficient penalty.
 
-The penalty grid spans $0.01\Lambda_{\rm LS}$ to $\Lambda_{\rm LS}$
-in ascending logarithmic order. The software includes a constant column
-in the calculation of $\Lambda_{\rm LS}$ even when the fitted intercept
-is fixed at zero, giving @eq-adaptive-software-penalty. It selects a
-preliminary least-squares Lasso by three-fold CV, computes the
-Gaussian-consistent residual MAD using divisor 0.6744898, and multiplies
-$\widehat s_{\rm MAD}\sqrt{n/\log(np)}$ by
-$\{1/4,1/2,1,2,4\}$. We use these grids for the high-dimensional comparison.
+We construct 30 logarithmically spaced penalties from $0.01\Lambda_{\rm LS}$ to $\Lambda_{\rm LS}$, where
+$$
+ \Lambda_{\rm LS}=\max\left\{
+ |\overline y|,\frac1n\|X^\top y\|_\infty\right\}.
+$$ {#eq-adaptive-software-penalty}
+A preliminary least-squares Lasso fit is selected by three-fold CV on this
+grid. From its residuals $r_i^{\rm LS}=y_i-X_i^\top\widehat\beta_{\rm LS}$,
+we compute
+$$
+ \widehat s_{\rm MAD}=
+ \frac{\mathrm{median}_i|r_i^{\rm LS}-\mathrm{median}_k r_k^{\rm LS}|}
+ {0.6744898},\qquad
+ \tau_j=2^j\widehat s_{\rm MAD}\sqrt{\frac{n}{\log(np)}},
+ \quad j=-2,-1,0,1,2.
+$$ {#eq-adaptive-software-threshold}
+We use these 150 penalty--threshold pairs for the high-dimensional
+comparison. The calculation of $\Lambda_{\rm LS}$ includes a constant
+column even without a fitted intercept.
 
-We run the authors' unchanged R/C++ implementation. Its preliminary
+For Concomitant CD, we denote the training observations in fold $k$ by
+$(X_k,y_k)$ and their number by $n_k$. We define
+$$
+ \Lambda_{{\rm joint},k}
+ =\frac1{n_k}\left\|X_k^\top\psi_\rho
+ (y_k/\widehat\sigma_{{\rm null},k})\right\|_\infty,
+ \qquad
+ \lambda_{0,k,\ell}^{\rm HD}
+ =\Lambda_{{\rm joint},k}(0.01)^{\ell/20},\quad \ell=0,\ldots,20,
+$$ {#eq-manuscript-33}
+where $\widehat\sigma_{{\rm null},k}$ minimizes the training-fold perspective
+objective at $\beta=0$. We apply the same definitions to all observations
+for the final fit.
+
+We run Adaptive Huber with the authors' unchanged R/C++ implementation. Its preliminary
 Lasso and Huber CV stages use contiguous folds of sizes 166, 166 and 168.
 The penalty and threshold grids are constructed once on the complete
 sample and held fixed across the Huber CV fits, as in the native routine.
@@ -551,7 +662,9 @@ We require a relative primal--dual gap at most $10^{-6}$ for the selected
 concomitant fit.
 
 For both methods, selection CPU time includes calibration, CV and an
-initial selected refit. Final-fit CPU time is the median of five fits
+initial selected refit. We retain the verified native Adaptive Huber
+selections and their archived selection times. We recompute its
+fixed-parameter fit times and all Concomitant CD paths and times. Final-fit CPU time is the median of five fits
 from zero coefficients at the selected parameters. Source compilation,
 R startup, file transfer and independent validation of the native fits
 are excluded. The source revision, archive checksum, grids, CV scores,

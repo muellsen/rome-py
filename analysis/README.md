@@ -62,6 +62,53 @@ make adaptive-huber-example
 make figures pdf manuscript
 ```
 
+## Coefficient-first Figure 1 revision
+
+The restart correction is evaluated in a separate, resumable full-grid run:
+
+```bash
+python analysis/figure1_restart_revision.py
+python analysis/figure1_restart_display.py
+```
+
+The first command reruns all 360 datasets with fresh fixed-scale Python,
+concomitant Python, and native R/C timings. It saves results under
+`outputs/figure1-restart-revision/` and rejects stale case checkpoints.
+The second command checks the recorded dependencies, classifies numerical
+accuracy, and writes the revised Huber and LAD timing figures to
+`outputs/figure1-restart-display/`. It requires all 360 datasets.
+These commands preserve the earlier Figure 1 results. Display adjustments
+are recorded in `configs/figure1-restart-display.json`.
+
+## Corrected R4 comparison
+
+```bash
+python analysis/r4_restart_revision.py
+python analysis/r4_restart_display.py
+```
+
+This revision uses the pinned PR60 source and the corrected coefficient-first
+CD solver. It saves fresh scaling and trajectory results in
+`outputs/r4-restart-validated/`. Timed CD calls reject new Numba signatures
+after an exact-signature warm-up. The display command reproduces CD fits
+outside timing, records sweep counts, and writes figures and their provenance
+to `outputs/r4-restart-display/`. Earlier R4 results remain separate.
+
+## Corrected glass application
+
+```bash
+python analysis/glass_restart_revision.py
+python analysis/glass_restart_display.py
+```
+
+This rerun retains all ten glass outer splits, training-only transformations,
+model-specific null anchors, the 50-point grids, and five-fold CV. It uses the
+corrected intercept path for concomitant fits and the unchanged compiled
+fixed-scale kernel. Pointwise KKT residuals, dual gaps, and certified boundary
+returns are saved in `outputs/glass-restart-revision/`. The protocol audit
+compares the saved splits, transformations, anchors, and grids against the
+archived experiment. Figures are written to `outputs/glass-restart-display/`.
+
 ## Additional diagnostics
 
 - `make python-scale-timing`: paired fixed/concomitant timings with the same
@@ -391,7 +438,7 @@ combined result, with independent checks of all selected fits.
 
 ### Frozen paper display archive
 
-The release `jcgs-draft-2026-12-17.1` supplies `paper-results.zip`. From the
+The release `jcgs-draft-2026-12-21` supplies `paper-results.zip`. From the
 matching checkout, `python analysis/paper_archive.py rebuild` verifies
 its source and data checksums, regenerates all eight figures and checks
 that every table matches. The archive is expected in `dist/`. The command
@@ -411,3 +458,62 @@ upstream endpoint returns repackaged bytes, it uses the byte-identical
 reference archive preserved in the draft release. Both downloads must pass
 the same original checksum. We verified that the repackaged upstream archive
 has the same complete file tree as the benchmark snapshot.
+
+### Corrected riboflavin CV and AMP comparison
+
+`python analysis/riboflavin_restart_revision.py` refits all 121 saved penalties
+on each of the five training-only correlation-filtered folds. It preserves
+the extended-grid and inserted-point accuracy thresholds, verifies the saved
+fold transformations, and writes versioned checkpoints to
+`outputs/riboflavin-restart-revision/`. Earlier results remain unchanged.
+
+`python analysis/riboflavin_prediction_restart.py` selects each method by
+pooled held-out CV error, refits the selected penalties, and checks the pinned
+penalty-based AMP routine both at the concomitant CV penalty and at the earlier
+common-solution penalty. Final-fit CPU timings exclude compilation and include
+the original independent accuracy checks. Failed AMP runs are recorded and do
+not alter model selection. Outputs are in `outputs/riboflavin-prediction-restart/`.
+The unpublished AMP source must be supplied as described above.
+
+`python analysis/riboflavin_restart_display.py` verifies these results and
+regenerates the established figure and tables in
+`outputs/riboflavin-restart-display/`.
+
+### Corrected Adaptive Huber comparisons
+
+`make adaptive-restart` recomputes Concomitant CD on the ten saved
+high-dimensional datasets and the thirty low-dimensional datasets. The
+high-dimensional driver `adaptive_restart_revision.py` verifies the archived
+native I-LAMM CV selections and folds, refreshes the native fixed-parameter
+refit timings, and recomputes all Concomitant CD CV paths and final fits.
+Native selection CPU times remain archived measurements, explicitly recorded
+in the configuration and generated timing note. The authors' calibration,
+search grid and selected parameters are unchanged. Outputs are saved under
+`outputs/adaptive-restart-revision/`.
+
+The low-dimensional driver `adaptive_lowdim_restart_revision.py` retains the
+paper-based threshold calibration and original data-generation stream. Both
+Huber estimators use the shared optimized coefficient loop. Concomitant CD
+uses coefficient-first MM scale updates. OLS and all saved input arrays are
+checked against the archived experiment. Outputs are saved under
+`outputs/adaptive-lowdim-restart/`.
+
+`make adaptive-restart-tables` verifies the numerical dependencies and writes
+the established tables, together with the timing note, to
+`outputs/adaptive-restart-display/`. These review outputs do not overwrite the
+archived experiments or automatically replace manuscript tables.
+
+### Integrated manuscript results
+
+`analysis/manuscript_results.py` maps the canonical figure generator to the
+reviewed coefficient-first simulation, R4, glass, riboflavin and Adaptive
+Huber results. `make figures` verifies those numerical inputs and rebuilds
+the manuscript displays. Historical supplementary comparisons retain their
+original kernels, checked against `sources/legacy-kernels/`, and are identified
+as such in Supplement S1. Native Adaptive Huber selection costs are archived
+measurements, while its final-fit costs are refreshed.
+
+`make paper-archive` creates the portable display archive from these verified
+inputs. `make paper-from-archive` regenerates displays without fitting models
+or requiring the unpublished AMP implementation. The archive is a separate
+release asset, while the repository retains the scripts and checksums.

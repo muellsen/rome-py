@@ -6,7 +6,7 @@ candidate for the original closed perspective, never automatically certified.
 import time
 import numpy as np
 from .optimized import solve_warm
-from .scale_solver import solve_scale_strategy
+from .restart_safe import solve_restart_safe
 from .boundary import boundary_solution
 from .solver import _objective,_diagnostics
 
@@ -41,7 +41,7 @@ def accuracy(X,y,beta,sigma,penalty,*,rho,a,estimate_scale,intercept=False):
 
 
 def qualified_path(X,y,penalties,*,rho,a,estimate_scale=True,initial_scale=1.,
-                   tol=1e-6,practical_gap_tol=1e-4,max_iter=4000):
+                   tol=1e-6,practical_gap_tol=1e-4,max_iter=4000,boundary_contraction=.5):
     """Visit every penalty, returning finite candidates and explicit accuracy.
 
     Strict positive-scale certification uses the existing joint KKT rule;
@@ -57,6 +57,8 @@ def qualified_path(X,y,penalties,*,rho,a,estimate_scale=True,initial_scale=1.,
         penalties.ndim!=1 or not len(penalties) or not np.isfinite(penalties).all() or
         np.any(penalties<=0) or min(rho,a,initial_scale,tol,practical_gap_tol)<=0 or max_iter<1):
         raise ValueError('Finite data, nonempty positive penalties and positive solver settings required')
+    if not 0 < boundary_contraction < 1:
+        raise ValueError('boundary_contraction must lie strictly between zero and one')
     L=len(penalties);n,p=X.shape;beta=np.zeros(p);sigma=float(initial_scale)
     coefficients=np.empty((L,p));scales=np.empty(L);sweeps=np.zeros(L,dtype=int)
     lp_duals=np.full((L,n),np.nan);strict=np.zeros(L,dtype=bool)
@@ -75,8 +77,8 @@ def qualified_path(X,y,penalties,*,rho,a,estimate_scale=True,initial_scale=1.,
             # all later penalties onto the boundary.
             seed=sigma if sigma>0 else float(initial_scale)
             if estimate_scale:
-                rr=solve_scale_strategy(X,y,lam,rho,a,seed,True,tol,max_iter,False,8,beta,
-                                        5,5,0,tol*.5,2000,1.)
+                rr=solve_restart_safe(X,y,lam,rho,a,seed,True,tol,max_iter,False,8,beta,
+                                        5,5,0,tol*.5,2000,1.,boundary_contraction=boundary_contraction)
             else:
                 rr=solve_warm(X,y,lam,rho,a,initial_scale,False,tol,max_iter,False,8,beta,5,5)
             beta,sigma,it=rr[:3];ok=bool(rr[4])
