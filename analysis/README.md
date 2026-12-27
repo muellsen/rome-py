@@ -83,13 +83,14 @@ are recorded in `configs/figure1-restart-display.json`.
 ## Corrected R4 comparison
 
 ```bash
-python analysis/r4_restart_revision.py
+python analysis/r4_dr_budget_revision.py
 python analysis/r4_restart_display.py
 ```
 
 This revision uses the pinned PR60 source and the corrected coefficient-first
-CD solver. It saves fresh scaling and trajectory results in
-`outputs/r4-restart-validated/`. Timed CD calls reject new Numba signatures
+CD solver. It saves fresh paired scaling results with the native DR iteration
+budget in `outputs/r4-dr-budget-revision/` and retains the certified trajectory
+from `outputs/r4-restart-validated/`. Timed CD calls reject new Numba signatures
 after an exact-signature warm-up. The display command reproduces CD fits
 outside timing, records sweep counts, and writes figures and their provenance
 to `outputs/r4-restart-display/`. Earlier R4 results remain separate.
@@ -517,3 +518,16 @@ measurements, while its final-fit costs are refreshed.
 inputs. `make paper-from-archive` regenerates displays without fitting models
 or requiring the unpublished AMP implementation. The archive is a separate
 release asset, while the repository retains the scripts and checksums.
+
+### R4 revision with the native DR iteration budget
+
+`python analysis/r4_dr_budget_revision.py` repeats the paired R4 scaling
+benchmark for all three methods, using a DR limit of 500000 iterations and
+the unchanged native residual tolerance of 1e-9. Outputs are versioned in
+`analysis/outputs/r4-dr-budget-revision`. The previously certified trajectory
+is retained with its original provenance. The earlier 5000-iteration results
+remain in `r4-restart-validated`. We do not combine fresh DR timings with
+historical timings for the other methods.
+
+After the benchmark, `python analysis/r4_restart_display.py` and
+`python analysis/paper_figures.py` regenerate the displays.

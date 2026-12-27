@@ -112,10 +112,15 @@ def simulation(component='huber'):
                 times = [timing_component(r['methods'][method],component) for r in group]
                 mean.append(np.mean(times)); sd.append(np.std(times, ddof=1))
                 approximate.append(component=='huber' and method != 'rome' and any(not quality[r['case']][method]['strict_complete'] for r in group))
-            ax.errorbar(x + offset, mean, yerr=sd, color=color, marker=marker,
-                        capsize=2, elinewidth=1.0, label=label, markersize=CFG['marker_size'],
-                        linestyle=LS[{'rome':'original','fixed':'fixed','joint':'joint'}[method]],
-                        markeredgecolor=color, markeredgewidth=CFG['marker_edge_width'])
+            for group_index, n in enumerate(sample_sizes):
+                indices = np.array([i for i, (nn, p) in enumerate(dims) if nn == n])
+                ax.errorbar((x + offset)[indices], np.asarray(mean)[indices],
+                            yerr=np.asarray(sd)[indices], color=color, marker=marker,
+                            capsize=2, elinewidth=1.0,
+                            label=label if group_index == 0 else '_nolegend_',
+                            markersize=CFG['marker_size'],
+                            linestyle=LS[{'rome':'original','fixed':'fixed','joint':'joint'}[method]],
+                            markeredgecolor=color, markeredgewidth=CFG['marker_edge_width'])
             mask = np.asarray(approximate)
             ax.scatter((x + offset)[mask], np.asarray(mean)[mask], marker=marker,
                        s=CFG['marker_size']**2, facecolor='white', edgecolor=color,
@@ -512,6 +517,64 @@ def adaptive_highdim_table():
     path=DEST/'adaptive-highdim-findings.qmd';path.write_text(text);OUTPUTS.append(path)
 
 
+def distribution_summary_tables():
+    """Medians and quartiles from the same paired results as main Tables 1--3."""
+    summaries = {}
+
+    def summary(values, expected_n, digits=3):
+        values = np.asarray(values, dtype=float)
+        if values.shape != (expected_n,) or not np.isfinite(values).all():
+            raise ValueError('Distribution summaries require every declared finite result')
+        q1, median, q3 = np.quantile(values, [.25, .5, .75], method='linear')
+        return (f'{median:.{digits}f} [{q1:.{digits}f}, {q3:.{digits}f}]',
+                dict(n=len(values), median=float(median), q1=float(q1), q3=float(q3),
+                     minimum=float(values.min()), maximum=float(values.max())))
+
+    def write(name, rows):
+        path = DEST / (name + '.qmd')
+        path.write_text('\n'.join('| '+' | '.join(row)+' |' for row in rows)+'\n')
+        OUTPUTS.append(path)
+
+    data = read('adaptive-huber-example/summary.json')
+    rows = [['Method', 'Error distribution', r'$\ell_2$ coefficient error'],
+            [':--', ':--', '--:']]
+    for noise in data['configuration']['noise']:
+        for method, label in [('joint', NAMES['joint']), ('adaptive', NAMES['adaptive_paper']), ('ols', NAMES['ols'])]:
+            values = [r['l2_error'] for r in data['results'] if r['noise']==noise and r['method']==method]
+            cell, statistics = summary(values, data['configuration']['replications'])
+            rows.append([method_cell(label), noise, cell])
+            summaries['lowdim/'+noise+'/'+method] = statistics
+    write('adaptive-example-quartiles', rows)
+
+    data = read('native-adaptive-comparison/summary.json')
+    rows = [['Method', 'Quantity', 'Median [first, third quartile]'],
+            [':--', ':--', '--:']]
+    for method, label in [('joint', NAMES['joint']), ('adaptive', NAMES['adaptive_paper'])]:
+        rr = [r for r in data['results'] if r['method']==method]
+        for key, quantity, digits in [('l2_error', r'$\ell_2$ coefficient error', 3),
+                                      ('prediction_mse', 'Prediction MSE', 3),
+                                      ('support', 'Nonzero coefficients', 2)]:
+            cell, statistics = summary([r[key] for r in rr], data['configuration']['replications'], digits)
+            rows.append([method_cell(label), quantity, cell])
+            summaries['highdim/'+method+'/'+key] = statistics
+    write('adaptive-highdim-quartiles', rows)
+
+    data = read('optimized-real/summary.json')
+    rr = [r for r in data['results'] if r['dataset']=='Glass']
+    rows = [['Method', 'Quantity', 'Median [first, third quartile]'],
+            [':--', ':--', '--:']]
+    for method, label in [('rome', NAMES['fixed']), ('joint', NAMES['joint'])]:
+        for key, quantity, digits in [('normalized_mse', 'Test normalized MSE', 3),
+                                      ('nonzero', 'Nonzero coefficients', 2)]:
+            cell, statistics = summary([r['methods'][method][key] for r in rr], data['configuration']['outer_repeats'], digits)
+            rows.append([method_cell(label), quantity, cell])
+            summaries['glass/'+method+'/'+key] = statistics
+    write('glass-quartiles', rows)
+    path = DEST/'distribution-summaries.json'
+    save(dict(quantile_method='linear', summaries=summaries), path)
+    OUTPUTS.append(path)
+
+
 def main():
     DEST.mkdir(parents=True, exist_ok=True)
     # Verify the frozen numerical dependencies before reading any plotting data.
@@ -522,6 +585,7 @@ def main():
     tables()
     adaptive_example_table()
     adaptive_highdim_table()
+    distribution_summary_tables()
     for function in (simulation, scaling, trajectories, prediction, adaptive, riboflavin):
         function()
         print('Generated:',function.__name__,flush=True)

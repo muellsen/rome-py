@@ -80,7 +80,7 @@ def rebuild(archive_path):
             path=ROOT/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(content)
     import paper_figures as figures
     figures.DEST.mkdir(parents=True,exist_ok=True)
-    figures.style();figures.tables();figures.adaptive_example_table();figures.adaptive_highdim_table()
+    figures.style();figures.tables();figures.adaptive_example_table();figures.adaptive_highdim_table();figures.distribution_summary_tables()
     for function in (figures.simulation,figures.scaling,figures.trajectories,
                      figures.prediction,figures.adaptive,figures.riboflavin): function()
     figures.simulation('lad');figures.timing_decomposition()

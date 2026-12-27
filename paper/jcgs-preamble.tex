@@ -10,3 +10,19 @@
 \SetKwInput{KwInput}{Input}
 \SetKwInput{KwOutput}{Output}
 \SetAlgoNlRelativeSize{-1}
+
+% Compact displays retain the body and algorithm type sizes.
+\usepackage{caption}
+\usepackage{placeins}
+\captionsetup[figure]{font={small,stretch=1},skip=5pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.7}
+\setcounter{totalnumber}{3}
+\newcommand{\AlgorithmLineStretch}{0.97}
+\newcommand{\AlgorithmLayout}{\small\setstretch{\AlgorithmLineStretch}\DontPrintSemicolon}
+\SetVlineSkip{1pt}

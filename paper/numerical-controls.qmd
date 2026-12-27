@@ -1,7 +1,11 @@
 The symbols below distinguish numerical controls from model parameters. The
 public estimator defaults are those of `FastHuberCD`. Experiments use the
-explicit overrides in the second table. Mathematical constants such as the
-factor $1/2$ in the loss are not tuning parameters.
+explicit overrides in the second table.
+
+The main Python comparisons use Python 3.12.13, NumPy 2.4.2,
+Numba 0.66.0 and SciPy 1.17.1 on macOS 15.7.9 with x86\_64 architecture.
+We use one BLAS thread. The numerical source revisions, package versions
+and thread settings are recorded with each experiment.
 
 | Symbol | Software control or operation | Default |
 |:--|:--|:--|
@@ -42,10 +46,10 @@ normalized primal–dual gap at most the outer tolerance $\epsilon$.
 | R4 Concomitant CD | $\epsilon_{\rm R4}=10^{-5}$, $K_{\rm R4}=3000$, $B=8$, no support Newton step |
 | R4 reference | $\epsilon_{\rm ref}=10^{-9}$, $K_{\rm ref}=10000$ |
 | R4 comparison | $\epsilon_{\rm obj}=10^{-8}$, penalty fraction $f_{\rm R4}=0.6$ |
-| R4 DR | $c_{\rm DR}=1$, $K_{\rm DR}=5000$, native residual tolerance $\epsilon_{\rm DR}=10^{-9}$, common accuracy assessment after returning |
+| R4 DR | $\mu_{\rm DR}=1.95$, step size in @eq-dr-step-size, $c_{\rm DR}=1$, $K_{\rm DR}=500000$, native residual tolerance $\epsilon_{\rm DR}=10^{-9}$, common accuracy assessment after returning |
 | DR trajectory | Native residual tolerance $10^{-9}$, one recorded iterate every ten updates, untimed |
 | Trajectory | $\epsilon_{\rm trace}=10^{-8}$, $K_{\rm trace}=10000$ |
-| Glass CV | $\epsilon_{\rm CV}=10^{-6}$, $K_{\rm CV}=20000$ |
+| Glass CV | $\epsilon_{\rm CV}=10^{-6}$, $K_{\rm Glass}=20000$ |
 | CV tie rule | $\epsilon_{\rm tie}=10^{-10}$ times $\max\{1,|\min\mathrm{MSE}|\}$, we select the largest penalty |
 | Null-model roots | Location tolerance $\epsilon_b=10^{-13}$, scale tolerance $\epsilon_0=10^{-12}$, lower bracket $\tau_0=10^{-12}\mathrm{SD}(y)$, upper-bracket expansion $b_0=2$ |
 | Reported support size | Coefficient threshold $\epsilon_{\rm nz}=10^{-8}$ |
@@ -57,7 +61,7 @@ normalized primal–dual gap at most the outer tolerance $\epsilon$.
 | adaHuber reference and source checks | $\epsilon_{\rm ada,ref}=10^{-11}$, limit $K_{\rm ada,ref}=20000$, input-standardization tolerance $\epsilon_{\rm std}=10^{-10}$, public/prepared agreement tolerance $\epsilon_{\rm wrapper}=10^{-7}$ |
 | Original adaHuber threshold root | Package defaults $\epsilon_{\tau}=10^{-3}$ and $K_{\tau}=500$ are unchanged |
 | Adaptive-Huber example | $n=100$, $p=5$, ten replications, $\lambda_0=0$, $\epsilon_{\rm AH}=10^{-8}$, $K_{\rm AH}=10000$, $B=8$, three-fold CV, $c_\tau\in\{0.5,1,1.5\}$, five final-fit timing repeats |
-| Three-option fixtures | $\epsilon_{\rm pilot}=10^{-7}$, $K_{\rm pilot}=500$, $p_N=0$, reference $\epsilon_{\rm ref}$ with $K_{\rm pilotref}=4000$ |
+| Scale-update validation examples | $\epsilon_{\rm pilot}=10^{-7}$, $K_{\rm pilot}=500$, $p_N=0$, reference $\epsilon_{\rm ref}$ with $K_{\rm pilotref}=4000$ |
 | Paired MM/root paths | $\epsilon_{\rm sim}$, $K_{\rm sim}$, $B=8$, $p_N=c_\kappa=5$, $T=2000$, soft path-time limit $T_{\rm path}=120$ seconds, checked between penalties |
 
 : Experiment-specific controls. The standalone `update_scale` function defaults to tolerance $10^{-8}$. Estimator scale updates instead use $\epsilon_\sigma=\epsilon/2$. {#tbl-experiment-controls}
@@ -114,3 +118,18 @@ scale-update comparisons retain their archived kernels, with source
 snapshots verified against the original provenance. The supplementary
 matched adaptive-Huber example also retains its recorded implementation.
 These supplementary timings are distinct from the recomputed main experiments.
+
+
+For model selection in @eq-selection, we return validation predictions to
+the original response scale before computing squared errors. Each candidate
+identifies a relative penalty-grid position and, where applicable, a threshold
+multiplier. We fit centering, scaling and gene filtering on the training
+observations of each fold. We also recalibrate data-dependent penalty and
+threshold grids within each fold, except for the native Adaptive Huber
+full-sample grid described in S11. After selection, we repeat preprocessing
+and calibration on all available training observations and refit. Test
+responses do not enter these steps. A coordinate-descent candidate is
+eligible only if all of its training-fold fits meet the stated coefficient
+and, where applicable, scale or boundary tolerances. Native Adaptive Huber
+retains its CV stopping rule, with an independent check of the selected
+full-sample fit in S11.

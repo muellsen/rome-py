@@ -1,8 +1,8 @@
 {
   "font_size": 10,
   "width_inches": 7.6,
-  "two_row_height_inches": 5.8,
-  "one_row_height_inches": 3.4,
+  "two_row_height_inches": 5.2,
+  "one_row_height_inches": 3.0,
   "raster_dpi": 300,
   "line_width": 2.0,
   "marker_size": 6,
@@ -35,7 +35,7 @@
     "adaptive_paper": "Adaptive Huber (CV)",
     "ols": "OLS"
   },
-  "figure1_height_inches": 6.8,
+  "figure1_height_inches": 6.2,
   "figure1_wspace": 0.36,
   "figure1_hspace": 0.65,
   "figure1_tick_rotation": 35,
@@ -79,5 +79,6 @@
   "palette_description": "Method palette uses black and Okabe-Ito colors, with redundant line styles and markers. Coefficient traces have an independent teal/violet/mustard palette.",
   "riboflavin_displayed_genes": 10,
   "riboflavin_missing_cv_y": 1.015,
-  "r4_errorbar_lower_padding": 0.7
+  "r4_errorbar_lower_padding": 0.7,
+  "figure1_grouping_description": "Method curves connect predictor dimensions only within each fixed sample size n."
 }

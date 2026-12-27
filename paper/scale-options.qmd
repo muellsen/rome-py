@@ -9,8 +9,9 @@ $$
  \qquad f_r(0)=\frac\rho n\|r\|_1.
 $$ {#eq-scale-options-01}
 If $M=\|r\|_\infty>0$, we set $q=r/M$ and $t=\sigma/M$.
-Then $f_r(Mt)=M f_q(t)$, so normalization changes neither the minimizing
-scale nor the sign of an objective difference. We write $m=\#\{i:q_i\ne0\}$.
+Then $f_r(Mt)=M f_q(t)$, so a minimizing normalized scale $t_*$ corresponds
+to $\sigma_*=Mt_*$. Normalization preserves the sign of an objective
+difference. We write $m=\#\{i:q_i\ne0\}$.
 If $M=0$ or $2na\ge m\rho^2$, zero is a scale-block minimizer. Equality
 can give a nonunique interval of minimizing scales, and we choose zero.
 This block conclusion does not certify the regression coefficients.
@@ -21,7 +22,8 @@ $$
               \min\{q_i^2/t^2,\rho^2\},\qquad
  D_q(0+)=a-\frac{m\rho^2}{2n}.
 $$ {#eq-scale-options-02}
-The derivative is nondecreasing. We define the block stationarity residual
+We define $D_q(0)=D_q(0+)$ for the endpoint evaluations below. The
+derivative is nondecreasing. We define the block stationarity residual
 $$
  E_q(t)=\begin{cases}|D_q(t)|,&t>0,\\[-2pt]
                      (-D_q(0+))_+,&t=0.\end{cases}
@@ -74,7 +76,7 @@ $$ {#eq-scale-options-08}
 Its objective on $\mathcal S_q$ is $n f_q(t)$. Thus multiplying the
 averaged scale objective by $n$ makes each local proximal term
 $\phi$, with step size $\gamma$. No additional factor $1/n$ is applied
-inside these proxs. The scale coefficient $a$ appears once per local
+inside these proximal operators. The scale coefficient $a$ appears once per local
 term, producing the required $na t$ in the unaveraged objective.
 
 The splitting subroutine applies Douglas--Rachford splitting to this sum and affine
@@ -117,7 +119,7 @@ Newton steps equally for all three methods.
 
 ~~~{=latex}
 \begin{algorithm}[H]
-\small\setstretch{1}\DontPrintSemicolon
+\AlgorithmLayout
 \caption{\addition{$\mathrm{ScaleMM}(q,t^{(0)};B,\epsilon_\sigma)$}}
 \KwInput{$q\in\mathbb R^n\setminus\{0\},\ t^{(0)}>0;\quad \rho,a,\epsilon_\sigma>0,\ B\in\mathbb N_+,\ 2na<\rho^2\#\{i:q_i\ne0\}$}
 \KwOutput{$(t,b,\nu)\in[0,\infty)\times\mathbb N_0\times\{0,1\}$}
@@ -132,7 +134,7 @@ $t\leftarrow t^{(0)}$; $b\leftarrow0$\;
 \end{algorithm}
 
 \begin{algorithm}[H]
-\small\setstretch{1}\DontPrintSemicolon
+\AlgorithmLayout
 \caption{\addition{$\mathrm{ScaleRoot}(q,t^{(0)};T,\epsilon_\sigma)$}}
 \KwInput{$q\in\mathbb R^n\setminus\{0\},\ t^{(0)}\ge0;\quad \rho,a,\epsilon_\sigma>0,\ T\in\mathbb N_+,\ 2na<\rho^2\#\{i:q_i\ne0\}$}
 \KwOutput{$(t,b,\nu)\in[0,\infty)\times\mathbb N_0\times\{0,1\}$}
@@ -151,7 +153,7 @@ $\ell\leftarrow0$; $h\leftarrow\|q\|_2/\sqrt{2na}$\;
 \end{algorithm}
 
 \begin{algorithm}[H]
-\small\setstretch{1}\DontPrintSemicolon
+\AlgorithmLayout
 \caption{\addition{$\mathrm{ScaleProx}(q,t^{(0)};T,\epsilon_\sigma,\gamma)$}}
 \KwInput{$q\in\mathbb R^n\setminus\{0\},\ t^{(0)}\ge0;\quad \rho,a,\epsilon_\sigma>0,\ T\in\mathbb N_+,\ 2na<\rho^2\#\{i:q_i\ne0\}$}
 \KwInput{$\gamma>0$}
@@ -172,7 +174,7 @@ $z_u\leftarrow q$; $z_s\leftarrow t^{(0)}\mathbf1$; $t_*\leftarrow t^{(0)}$\;
 \end{algorithm}
 
 \begin{algorithm}[H]
-\small\setstretch{1}\DontPrintSemicolon
+\AlgorithmLayout
 \caption{\addition{$\mathrm{JointProx}(u,s;\gamma,K_\mu,\epsilon_\mu)$}}
 \KwInput{$u,s\in\mathbb R;\quad \gamma,\rho,a,\epsilon_\mu>0,\ K_\mu\in\mathbb N_+$}
 \KwOutput{$\mathrm{prox}_{\gamma\phi}(u,s)$}

@@ -1,11 +1,11 @@
-**Algorithm 3.** $\mathrm{ExactHuberCoordinate}(u,x,\delta,\eta)$.
+**Algorithm 3.** $\mathrm{ExactHuberCoordinate}(u,x,\delta,\lambda)$.
 
 | Line | Instruction |
 |--:|:--|
-| 1 | **Input:** $u,x\in\mathbb R^n,\ \delta>0,\ \eta\ge0$. |
+| 1 | **Input:** $u,x\in\mathbb R^n,\ \delta>0,\ \lambda\ge0$. |
 | 2 | $g_0\leftarrow-n^{-1}\sum_i x_i\mathrm{sign}(u_i)\min\{|u_i|,\delta\}$. |
-| 3 | **If** $|g_0|\le\eta$: **return** $0$. |
-| 4 | $d\leftarrow-\mathrm{sign}(g_0),\quad D\leftarrow dg_0+\eta,\quad c\leftarrow0,\quad I\leftarrow\{i:x_i\ne0\}$. |
+| 3 | **If** $|g_0|\le\lambda$: **return** $0$. |
+| 4 | $d\leftarrow-\mathrm{sign}(g_0),\quad D\leftarrow dg_0+\lambda,\quad c\leftarrow0,\quad I\leftarrow\{i:x_i\ne0\}$. |
 | 5 | **For** $i\in I$: $w_i\leftarrow x_i^2/n,\quad a_i\leftarrow u_i/(dx_i)-\delta/|x_i|,\quad b_i\leftarrow u_i/(dx_i)+\delta/|x_i|$; **end for**. |
 | 6 | $S\leftarrow\sum_{i\in I}w_i\mathbf1_{\{a_i\le0<b_i\}}$. |
 | 7 | $\mathcal E\leftarrow\biguplus_{i\in I}\{(a_i,w_i),(b_i,-w_i)\}$. |
@@ -23,8 +23,8 @@
 | 1 | [**Input:** $X\in\mathbb R^{n\times p},y\in\mathbb R^n,\lambda,\rho,a,\epsilon>0$.]{.addition} |
 | 2 | [$(\widehat b^\pm,\widehat u^\pm)\in\arg\min_{b^\pm,u^\pm\ge0}\{\lambda\mathbf1^\top(b^++b^-)+(\rho/n)\mathbf1^\top(u^++u^-)\}$, $\mathrm{s.t.}\ X(b^+-b^-)+u^+-u^-=y$.]{.addition} |
 | 3 | [$\nu\leftarrow\nu_{\rm LP},\quad b\leftarrow\widehat b^+-\widehat b^-,\quad v\leftarrow n\nu$.]{.addition} |
-| 4 | [$\alpha\leftarrow\min\{1,\rho/\|v\|_\infty,\sqrt{2na}/\|v\|_2,n\lambda/\|X^\top v\|_\infty\}$.]{.addition} |
-| 5 | [$v\leftarrow\alpha v$.]{.addition} |
+| 4 | [$\gamma\leftarrow\min\{1,\rho/\|v\|_\infty,\sqrt{2na}/\|v\|_2,n\lambda/\|X^\top v\|_\infty\}$.]{.addition} |
+| 5 | [$v\leftarrow\gamma v$.]{.addition} |
 | 6 | [$P\leftarrow\rho\|y-Xb\|_1/n+\lambda\|b\|_1,\quad D\leftarrow y^\top v/n$.]{.addition} |
 | 7 | [$\Delta\leftarrow|P-D|/\max\{1,P\},\quad\kappa\leftarrow\mathbf1_{\{\Delta\le\epsilon\}}$.]{.addition} |
 | 8 | [**Return** $(b,v,\kappa)$.]{.addition} |

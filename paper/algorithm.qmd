@@ -1,18 +1,27 @@
+For Algorithm 3, we write $x=X_{\cdot j}$. We search along $\theta=dt$, $t\ge0$, with
+$d=-\mathrm{sign}(g_0)$, where $g_0$ is the loss derivative at zero.
+We write $c$ for the current endpoint in $t$, and $D$ and $S$ for the
+directional derivative and its slope. We attach the slope changes
+$+w_i$ and $-w_i$ to the entry and exit breakpoints, respectively.
+The multiset $\mathcal E$ retains coincident events, and
+$\mathrm{sort}_1$ orders them by their first component. We process each
+event once, giving an $O(n)$ scan after the $O(n\log n)$ sorting step.
+
 ::: {.content-visible when-format="pdf"}
 
 ~~~{=latex}
 
 
 \begin{algorithm}[H]
-\small\setstretch{1}\DontPrintSemicolon
-\caption{$\mathrm{ExactHuberCoordinate}(u,x,\delta,\eta)$}
+\AlgorithmLayout
+\caption{$\mathrm{ExactHuberCoordinate}(u,x,\delta,\lambda)$}
 \label{alg:coordinate}
-\KwInput{$u,x\in\mathbb R^n,\ \delta>0,\ \eta\ge0$}
+\KwInput{$u,x\in\mathbb R^n,\ \delta>0,\ \lambda\ge0$}
 \KwOutput{$\displaystyle\theta\in\arg\min_{b\in\mathbb R}
-          \{n^{-1}\sum_i h_\delta(u_i-x_ib)+\eta|b|\}$}
+          \{n^{-1}\sum_i h_\delta(u_i-x_ib)+\lambda|b|\}$}
 $g_0\leftarrow-n^{-1}\sum_i x_i\mathrm{sign}(u_i)\min\{|u_i|,\delta\}$\;
-\If{$|g_0|\le\eta$}{\KwReturn{$0$}}
-$d\leftarrow-\mathrm{sign}(g_0)$;\quad $D\leftarrow dg_0+\eta$;\quad $c\leftarrow0$\;
+\If{$|g_0|\le\lambda$}{\KwReturn{$0$}}
+$d\leftarrow-\mathrm{sign}(g_0)$;\quad $D\leftarrow dg_0+\lambda$;\quad $c\leftarrow0$\;
 $I\leftarrow\{i:x_i\ne0\}$\;
 \For{$i\in I$}{
  $w_i\leftarrow x_i^2/n$;\quad
@@ -32,7 +41,7 @@ $((v_m,J_m))_{m=1}^M\leftarrow
 
 
 \begin{algorithm}[H]
-\small\setstretch{1}\DontPrintSemicolon
+\AlgorithmLayout
 \caption{\addition{$\mathrm{LADBoundary}(X,y,\lambda,\rho,a,\epsilon)$}}
 \label{alg:lad}
 \addition{
@@ -45,9 +54,9 @@ $\displaystyle
 $\hspace{2em}\mathrm{s.t.}\quad X(b^+-b^-)+u^+-u^-=y$\;
 $\nu\leftarrow\nu_{\rm LP}$; $b\leftarrow\widehat b^+-\widehat b^-$; $v\leftarrow n\nu$\;
 $\displaystyle
- \alpha\leftarrow\min\left\{1,\frac\rho{\|v\|_\infty},
+ \gamma\leftarrow\min\left\{1,\frac\rho{\|v\|_\infty},
  \frac{\sqrt{2na}}{\|v\|_2},\frac{n\lambda}{\|X^\top v\|_\infty}\right\}$\;
-$v\leftarrow\alpha v$\;
+$v\leftarrow\gamma v$\;
 $P\leftarrow\rho\|y-Xb\|_1/n+\lambda\|b\|_1$; $D\leftarrow y^\top v/n$\;
 $\Delta\leftarrow|P-D|/\max\{1,P\}$; $\kappa\leftarrow\mathbf1_{\{\Delta\le\epsilon\}}$\;
 \KwReturn{$(b,v,\kappa)$}

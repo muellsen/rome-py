@@ -1,5 +1,16 @@
 ---
 title: "Exact Coordinate Descent for Sparse Concomitant Huber Regression"
+author:
+  - name: Christian L. Müller
+    affiliations:
+      - name: Institute of Computational Biology, Helmholtz Munich, Neuherberg, Germany
+      - name: Department of Statistics, LMU München, Munich, Germany
+      - name: Munich Center for Machine Learning (MCML), Munich, Germany
+      - name: Center for Computational Mathematics, Flatiron Institute, New York, USA
+format:
+  pdf:
+    template-partials:
+      - partials/title.tex
 date: ""
 abstract: |
   Sparse Huber regression combines resistance to outliers with variable
@@ -14,7 +25,7 @@ abstract: |
   primal–dual certificate. Numerical
   experiments compare the original R implementation, its fixed-scale Python
   counterpart, and the concomitant extension on the simulation designs of
-  the original study. We compare path-following and Douglas–Rachford
+  the original study. We compare Concomitant CD with path-following and Douglas–Rachford
   splitting for the same concomitant objective and assess estimation error
   and computation against adaptive Huber regression in low and high dimensions.
   Applications to glass spectra and bacterial gene expression illustrate
@@ -101,7 +112,9 @@ positive-scale assumptions.
 # Fixed-scale and concomitant Huber regression
 
 For observations $(y_i,X_i)\in\mathbb R\times\mathbb R^p$, we write
-$r_i(\beta)=y_i-X_i^\top\beta$. We display the objectives without an
+$r_i(\beta)=y_i-X_i^\top\beta$. We collect the predictor rows $X_i^\top$
+in $X\in\mathbb R^{n\times p}$ and denote its $j$th column by $X_{\cdot j}$.
+We display the objectives without an
 intercept. When included, the intercept is unpenalized. We write
 $h_\delta$ for the Huber loss [@huber1964] and $\psi_\delta$ for its score,
 with
@@ -123,7 +136,7 @@ $$
  R_\alpha(\beta)=\alpha\|\beta\|_1+
                  \frac{1-\alpha}{2}\|\beta\|_2^2 .
 $$ {#eq-rome}
-We focus on the lasso case $\alpha=1$, as in the synthetic experiments
+We focus on the $\ell_1$-penalized case $\alpha=1$, as in the synthetic experiments
 of the `rome` paper [@kim2025exact].
 
 Huber's concomitant criterion combines a loss on standardized residuals
@@ -197,77 +210,35 @@ We retain $\alpha=1$ in all experiments below.
 
 ## Fixed-scale coordinate descent
 
-We begin with the fixed-scale algorithm of `rome` [@kim2025exact].
-We hold the Huber threshold $\delta$ and coefficient penalty $\eta$ fixed.
-For coordinate $j$, we define the partial residual $u=r+X_j\beta_j$.
-The update solves
-$$
- \beta_j^+\in\arg\min_{\theta\in\mathbb R}
- \left\{\frac1n\sum_i h_\delta(u_i-X_{ij}\theta)+\eta|\theta|\right\}.
-$$ {#eq-manuscript-12}
-The key observation in `rome` [@kim2025exact] is that this
-one-dimensional problem is piecewise quadratic. Each observation changes
-between a quadratic and a linear contribution at
-$u_i/X_{ij}\pm\delta/|X_{ij}|$, for $X_{ij}\ne0$.
-On either side of zero, the derivative is therefore affine between
-consecutive kinks. We write $D_m$ for its one-sided value at a left endpoint $v_m$
-and $S_m$ for its slope on $(v_m,v_{m+1})$. When the derivative crosses
-zero on a segment with positive slope, we obtain the minimizer directly:
-$$
- \theta^*=v_m-\frac{D_m}{S_m},\qquad
- S_m>0,\quad D_m\le0\le D_m+S_m(v_{m+1}-v_m).
-$$ {#eq-affine-coordinate-root}
-We locate this segment by sorting the kinks and updating the derivative
-and slope as we pass each one. We obtain $\theta^*=0$ when
-$|n^{-1}\sum_iX_{ij}\psi_\delta(u_i)|\le\eta$.
-Thus we solve the scalar Huber problem itself, without a quadratic
-approximation or an iterative line search. Zero design entries contribute
-neither kinks nor slope. Algorithm 3 gives the shared scalar subroutine.
-We search along $\theta=dt$, $t\ge0$, with
-$d=-\mathrm{sign}(g_0)$, where $g_0$ is the loss derivative at zero.
-We write $c$ for the current endpoint in $t$, and $D$ and $S$ for the
-directional derivative and its slope. We attach the slope changes
-$+w_i$ and $-w_i$ to the entry and exit breakpoints, respectively.
-The multiset $\mathcal E$ retains coincident events, and
-$\mathrm{sort}_1$ orders them by their first component. We process each
-event once, giving an $O(n)$ scan after the $O(n\log n)$ sorting step.
-
-For the full coefficient vector, we define
-$g=-X^\top\psi_\delta(r)/n$ and
-$$
- V_j(\beta,g,\eta)=
- \begin{cases}
- |g_j+\eta\mathrm{sign}(\beta_j)|,&\beta_j\ne0,\\
- (|g_j|-\eta)_+,&\beta_j=0.
- \end{cases}
-$$ {#eq-coefficient-optimality}
-Algorithm 1 presents the fixed-scale core of `rome` [@kim2025exact]
-for the lasso case. We display full cyclic sweeps and a full coefficient
-optimality check, without the original screening rule or its native
-iterate-change stopping criterion. This form makes the comparison with
-our concomitant extension explicit.
+We begin with the fixed-scale algorithm of `rome` [@kim2025exact]
+for the $\ell_1$-penalized case.
+Algorithm 1 follows a regularization path at a fixed Huber threshold
+$\delta$. At each penalty, we cycle through the coefficients, using
+$\mathrm{ExactHuberCoordinate}$ to minimize the objective over one
+coefficient at a time. We initialize each fit at the preceding path
+solution. We explain the coordinate update and stopping condition below.
 
 ::: {.content-visible when-format="pdf"}
 
 ~~~{=latex}
 \begin{algorithm}[H]
-\small\setstretch{1}\DontPrintSemicolon
+\AlgorithmLayout
 \caption{Fixed-scale pathwise coordinate descent from \texttt{rome}
 (\protect\citeproc{ref-kim2025exact}{Kim et al., 2025})}
 \label{alg:fixed}
 \KwInput{$X\in\mathbb R^{n\times p},y\in\mathbb R^n,\delta>0,
-\eta_1\ge\cdots\ge\eta_L\ge0,\epsilon>0,K\in\mathbb N_+$}
+\lambda_1\ge\cdots\ge\lambda_L\ge0,\epsilon>0,K\in\mathbb N_+$}
 $\widehat\beta_0\leftarrow0$\;
 \For{$\ell=1,\ldots,L$}{
  $\beta\leftarrow\widehat\beta_{\ell-1}$; $r\leftarrow y-X\beta$; $\kappa\leftarrow0$\;
  \For{$k=1,\ldots,K$}{
   \For{$j=1,\ldots,p$}{
-   $u\leftarrow r+X_j\beta_j$; $\beta_j^-\leftarrow\beta_j$\;
-   $\beta_j\leftarrow\mathrm{ExactHuberCoordinate}(u,X_j,\delta,\eta_\ell)$\;
-   $r\leftarrow r-X_j(\beta_j-\beta_j^-)$\;
+   $u\leftarrow r+X_{\cdot j}\beta_j$; $\beta_j^-\leftarrow\beta_j$\;
+   $\beta_j\leftarrow\mathrm{ExactHuberCoordinate}(u,X_{\cdot j},\delta,\lambda_\ell)$\;
+   $r\leftarrow r-X_{\cdot j}(\beta_j-\beta_j^-)$\;
   }
   $g\leftarrow-X^\top\psi_\delta(r)/n$\;
-  \If{$\max_j V_j(\beta,g,\eta_\ell)\le\epsilon$}{$\kappa\leftarrow1$; \textbf{break}}
+  \If{$\max_j V_j(\beta,g,\lambda_\ell)\le\epsilon$}{$\kappa\leftarrow1$; \textbf{break}}
  }
  $\widehat\beta_\ell\leftarrow\beta$; $\kappa_\ell\leftarrow\kappa$\;
 }
@@ -283,26 +254,68 @@ $\widehat\beta_0\leftarrow0$\;
 
 | Line | Instruction |
 |--:|:--|
-| 1 | **Input:** $X\in\mathbb R^{n\times p},y\in\mathbb R^n,\delta>0,\eta_1\ge\cdots\ge\eta_L\ge0,\epsilon>0,K\in\mathbb N_+$. |
+| 1 | **Input:** $X\in\mathbb R^{n\times p},y\in\mathbb R^n,\delta>0,\lambda_1\ge\cdots\ge\lambda_L\ge0,\epsilon>0,K\in\mathbb N_+$. |
 | 2 | $\widehat\beta_0\leftarrow0$. |
 | 3 | **For** $\ell=1,\ldots,L$ **do** |
 | 4 | $\beta\leftarrow\widehat\beta_{\ell-1},\quad r\leftarrow y-X\beta,\quad\kappa\leftarrow0$. |
 | 5 | **For** $k=1,\ldots,K$ **do** |
 | 6 | **For** $j=1,\ldots,p$ **do** |
-| 7 | $u\leftarrow r+X_j\beta_j,\quad\beta_j^-\leftarrow\beta_j$. |
-| 8 | $\beta_j\leftarrow\mathrm{ExactHuberCoordinate}(u,X_j,\delta,\eta_\ell)$. |
-| 9 | $r\leftarrow r-X_j(\beta_j-\beta_j^-)$; **end for**. |
+| 7 | $u\leftarrow r+X_{\cdot j}\beta_j,\quad\beta_j^-\leftarrow\beta_j$. |
+| 8 | $\beta_j\leftarrow\mathrm{ExactHuberCoordinate}(u,X_{\cdot j},\delta,\lambda_\ell)$. |
+| 9 | $r\leftarrow r-X_{\cdot j}(\beta_j-\beta_j^-)$; **end for**. |
 | 10 | $g\leftarrow-X^\top\psi_\delta(r)/n$. |
-| 11 | **If** $\max_j V_j(\beta,g,\eta_\ell)\le\epsilon$: $\kappa\leftarrow1$; **break**; **end for**. |
+| 11 | **If** $\max_j V_j(\beta,g,\lambda_\ell)\le\epsilon$: $\kappa\leftarrow1$; **break**; **end for**. |
 | 12 | $\widehat\beta_\ell\leftarrow\beta,\quad\kappa_\ell\leftarrow\kappa$; **end for**. |
 | 13 | **Return** $(\widehat\beta_\ell,\kappa_\ell)_{\ell=1}^L$. |
 
 :::
 
+At a fixed penalty $\lambda$, we define the partial residual for coordinate $j$
+by $u=r+X_{\cdot j}\beta_j$.
+The call $\mathrm{ExactHuberCoordinate}(u,X_{\cdot j},\delta,\lambda)$
+returns a minimizer of the scalar problem
+$$
+ \beta_j^+\in\arg\min_{\theta\in\mathbb R}
+ \left\{\frac1n\sum_i h_\delta(u_i-X_{ij}\theta)+\lambda|\theta|\right\}.
+$$ {#eq-manuscript-12}
+The key observation in `rome` [@kim2025exact] is that this
+one-dimensional problem is piecewise quadratic. Each observation changes
+between a quadratic and a linear contribution at
+$u_i/X_{ij}\pm\delta/|X_{ij}|$, for $X_{ij}\ne0$.
+On either side of zero, the derivative is therefore affine between
+consecutive kinks. We write $D_m$ for its one-sided value at a left endpoint $v_m$
+and $S_m$ for its slope on $(v_m,v_{m+1})$. When the derivative crosses
+zero on a segment with positive slope, we obtain the minimizer directly:
+$$
+ \theta^*=v_m-\frac{D_m}{S_m},\qquad
+ S_m>0,\quad D_m\le0\le D_m+S_m(v_{m+1}-v_m).
+$$ {#eq-affine-coordinate-root}
+We locate this segment by sorting the kinks and updating the derivative
+and slope as we pass each one. We obtain $\theta^*=0$ when
+$|n^{-1}\sum_iX_{ij}\psi_\delta(u_i)|\le\lambda$.
+Thus we solve the scalar Huber problem itself, without a quadratic
+approximation or an iterative line search. Algorithm 3 gives the detailed
+subroutine, including the treatment of zero design entries.
+
+For the full coefficient vector, we define
+$g=-X^\top\psi_\delta(r)/n$ and
+$$
+ V_j(\beta,g,\lambda)=
+ \begin{cases}
+ |g_j+\lambda\mathrm{sign}(\beta_j)|,&\beta_j\ne0,\\
+ (|g_j|-\lambda)_+,&\beta_j=0.
+ \end{cases}
+$$ {#eq-coefficient-optimality}
+We stop when $\max_j V_j(\beta,g,\lambda)\le\epsilon$. Algorithm 1 displays
+full cyclic sweeps and this coefficient optimality check, without the
+screening rule or native iterate-change stopping criterion of `rome`
+[@kim2025exact]. This form makes the comparison with our concomitant
+extension explicit.
+
 ## Joint scale estimation and the MM update
 
 We now estimate $\sigma$ jointly with the coefficients. At each positive
-scale, we define $\delta=\rho\sigma$ and $\eta=\sigma\lambda_0$, as in
+scale, we define $\delta=\rho\sigma$ and $\lambda=\sigma\lambda_0$, as in
 @eq-rescaling. The coefficient subroutine remains unchanged, while both
 its threshold and penalty vary with scale.
 
@@ -358,18 +371,17 @@ We require descent of the scale block, rather than its exact minimization.
 
 ## Concomitant coordinate descent
 
-We combine the MM scale update in @eq-mm-scale with the fixed-scale
-coordinate descent procedure in Algorithm 1. Algorithm 2 gives the
-resulting concomitant procedure. We retain the pathwise organization of
-`rome` [@kim2025exact] and mark the additions for joint scale estimation
-in blue.
+We combine the exact coefficient updates of `rome` [@kim2025exact]
+with the MM scale update in @eq-mm-scale. At regularization parameter
+$\lambda_\ell$, each iteration consists of a coefficient sweep with
+threshold $\rho\sigma$ and penalty $\sigma\lambda_\ell$, followed by an
+MM scale update. Algorithm 2 shows the additions to Algorithm 1 in blue.
 
 ::: {.content-visible when-format="pdf"}
 
 ~~~{=latex}
 \begin{algorithm}[!htbp]
-\small\setstretch{1}\DontPrintSemicolon
-\SetVlineSkip{1pt}
+\AlgorithmLayout
 \caption{Concomitant pathwise coordinate descent}
 \label{alg:concomitant}
 \KwInput{$X,y,\lambda_1\ge\cdots\ge\lambda_L>0,\rho,\sigma^{(0)},\epsilon>0,K\in\mathbb N_+$;
@@ -385,11 +397,11 @@ $\widehat\beta_0\leftarrow0$; \addition{$\widehat\sigma_0\leftarrow\sigma^{(0)}$
  }}
  \If{$\kappa=0$}{
   \For{$k=1,\ldots,K$}{
-   \addition{$\delta\leftarrow\rho\sigma$; $\eta\leftarrow\sigma\lambda_\ell$}\;
+   \addition{$\delta\leftarrow\rho\sigma$}\;
    \For{$j=1,\ldots,p$}{
-    $u\leftarrow r+X_j\beta_j$; $\beta_j^-\leftarrow\beta_j$\;
-    $\beta_j\leftarrow\mathrm{ExactHuberCoordinate}(u,X_j,\delta,\eta)$\;
-    $r\leftarrow r-X_j(\beta_j-\beta_j^-)$\;
+    $u\leftarrow r+X_{\cdot j}\beta_j$; $\beta_j^-\leftarrow\beta_j$\;
+    $\beta_j\leftarrow\mathrm{ExactHuberCoordinate}(u,X_{\cdot j},\delta,\sigma\lambda_\ell)$\;
+    $r\leftarrow r-X_{\cdot j}(\beta_j-\beta_j^-)$\;
    }
    \addition{
    \For{$b=1,\ldots,B$}{
@@ -428,11 +440,11 @@ $\widehat\beta_0\leftarrow0$; \addition{$\widehat\sigma_0\leftarrow\sigma^{(0)}$
 | 4 | $\beta\leftarrow\widehat\beta_{\ell-1},\quad r\leftarrow y-X\beta,\quad\kappa\leftarrow0$; [$\sigma\leftarrow\widehat\sigma_{\ell-1},\quad\kappa_{\rm L}\leftarrow-1$.]{.addition} |
 | 5 | [**If** $\sigma=0$: $(\beta^{\rm L},v,\kappa_{\rm L})\leftarrow\mathrm{LADBoundary}(X,y,\lambda_\ell,\rho,a,\epsilon)$; **if** $\kappa_{\rm L}=1$: $\beta\leftarrow\beta^{\rm L},\kappa\leftarrow1$; **else** $\sigma\leftarrow\sigma^{(0)}$; **end if; end if**.]{.addition} |
 | 6 | **If** $\kappa=0$: **for** $k=1,\ldots,K$ **do** |
-| 7 | [$\delta\leftarrow\rho\sigma,\quad\eta\leftarrow\sigma\lambda_\ell$.]{.addition} |
+| 7 | [$\delta\leftarrow\rho\sigma$.]{.addition} |
 | 8 | **For** $j=1,\ldots,p$ **do** |
-| 9 | $u\leftarrow r+X_j\beta_j,\quad\beta_j^-\leftarrow\beta_j$. |
-| 10 | $\beta_j\leftarrow\mathrm{ExactHuberCoordinate}(u,X_j,\delta,\eta)$. |
-| 11 | $r\leftarrow r-X_j(\beta_j-\beta_j^-)$; **end for**. |
+| 9 | $u\leftarrow r+X_{\cdot j}\beta_j,\quad\beta_j^-\leftarrow\beta_j$. |
+| 10 | $\beta_j\leftarrow\mathrm{ExactHuberCoordinate}(u,X_{\cdot j},\delta,\sigma\lambda_\ell)$. |
+| 11 | $r\leftarrow r-X_{\cdot j}(\beta_j-\beta_j^-)$; **end for**. |
 | 12 | [**For** $b=1,\ldots,B$: $\sigma^+\leftarrow\{(2an)^{-1}\sum_i\min(r_i^2,\rho^2\sigma^2)\}^{1/2}$; **if** $\sigma^+=0$: $\sigma\leftarrow\vartheta\sigma$; **break**; **end if**; $\sigma\leftarrow\sigma^+$; **end for**.]{.addition} |
 | 13 | [**If** $\sigma\le\tau_\sigma\mathrm{SD}(y)$: **break**.]{.addition} |
 | 14 | $v_\beta\leftarrow R_\beta(\beta,r,\sigma,\lambda_\ell)$; [$v_\sigma\leftarrow R_\sigma(r,\sigma)$.]{.addition} |
@@ -442,27 +454,6 @@ $\widehat\beta_0\leftarrow0$; \addition{$\widehat\sigma_0\leftarrow\sigma^{(0)}$
 | 18 | **Return** $(\widehat\beta_\ell,\widehat\sigma_\ell,\kappa_\ell)_{\ell=1}^L$. |
 
 :::
-
-Along a regularization path $\lambda_1\ge\cdots\ge\lambda_L>0$,
-we solve @eq-concomitant at $\lambda_0=\lambda_\ell$. At each penalty,
-we initialize the coefficients and scale at the preceding solution,
-following the warm-start strategy of @friedman2010. The parameter
-$\lambda_\ell$ remains fixed throughout this fit.
-
-Within a fit, we first update the coefficients at positive scale.
-We set $\delta=\rho\sigma$ and
-$\eta=\sigma\lambda_\ell$ and apply the exact coefficient subroutine
-in Algorithm 3. Thus both the residual threshold and the coefficient
-penalty change with scale, while the scalar minimization remains the
-same. We then apply the MM scale update with the coefficients fixed.
-If this update gives zero, we use $\vartheta\sigma$ with $0<\vartheta<1$
-instead. A zero MM update requires $r=0$, so the scale-dependent part
-of the objective is $a\sigma$ and this contraction decreases it.
-The next sweep can therefore change an interpolating coefficient vector
-before we reconsider the boundary. We update the residuals after each coordinate and check all
-coefficients at the current scale, since a scale change can alter the
-set of nonzero coefficients. As in Algorithm 1, we display full cyclic
-sweeps. We describe working-set shortcuts in Section 3.4.
 
 We assess joint optimality through the coefficient and scale conditions.
 We use $g=-X^\top\psi_\rho(r/\sigma)/n$ in
@@ -475,118 +466,67 @@ $$
  \end{aligned}
 $$ {#eq-manuscript-13}
 At positive scale, $R_\beta=R_\sigma=0$ are the joint optimality
-conditions. An unpenalized intercept adds the condition $\sum_i\psi_i=0$.
+conditions. An unpenalized intercept adds the condition $\sum_i\psi_\rho(r_i/\sigma)=0$.
 
-When scale approaches zero, we use Algorithm 4 to solve the LAD-lasso
-boundary problem and check optimality for the full concomitant objective.
-The threshold $\tau_\sigma$ triggers this computation and does not impose
-a lower bound on the fitted scale. We also consider the boundary problem
-when the positive-scale iterations do not meet the stopping tolerance.
-We retain a boundary candidate only if it does not increase the objective.
-The flag $\kappa_\ell=1$ denotes a fit satisfying the relevant interior or
-boundary optimality conditions. Otherwise the returned fit remains
-approximate, and we continue the path to the next penalty.
-
-In Algorithm 4, $\nu_{\rm LP}$ is the
-LAD-lasso LP dual solution, with dual objective $y^\top\nu_{\rm LP}$ and
-constraints $\|\nu_{\rm LP}\|_\infty\le\rho/n$ and
-$\|X^\top\nu_{\rm LP}\|_\infty\le\lambda$. We interpret a positive number
-divided by a zero norm as $+\infty$ in its dual rescaling step.
+When scale approaches zero, we solve the limiting LAD-lasso problem
+with Algorithm 4 and check optimality for the full concomitant objective.
+A small scale alone does not establish joint optimality. We retain a
+boundary candidate only if it does not increase the objective.
+Supplements S1 and S3 give the numerical controls and boundary details.
 
 {{< include algorithm.qmd >}}
 
 ## Descent and boundary solutions
 
-The MM scale update does not increase the objective by @eq-mm-descent,
-and each exact coefficient update also does not increase it. Thus, at a fixed
-penalty, objective values are nonincreasing and converge, since they are
-nonnegative. A positive-scale point with $R_\beta=R_\sigma=0$ is a global
-minimizer by convexity. A decreasing objective does not by itself imply that
-the coefficient and scale estimates converge. For the full cyclic MM/CD scheme in exact arithmetic, every
-accumulation point is a global minimizer if all intermediate iterates lie in
-a compact set bounded away from zero scale and the scalar coefficient
-minimizers are unique. The sequence itself then converges if the joint
-minimizer is unique. For $\lambda_0>0$, the objective bounds
-$\|\beta\|_1$ and $\sigma$. Separation from zero scale and uniqueness
-of the scalar minimizers remain additional assumptions. Supplement S9 gives
-the argument and its relation to
-coordinate and successive-upper-bound minimization
-[@tseng2001; @razaviyayn2013]. These assumptions are not automatic in
-high-dimensional designs or on paths approaching zero scale.
+At positive scale and a fixed penalty, the coefficient sweep and MM scale
+steps give
+$$
+ \begin{aligned}
+ F_{\lambda_0}(\beta^{(k+1)},\sigma^{(k+1)})
+ &\le F_{\lambda_0}(\beta^{(k+1)},\sigma^{(k)})\\
+ &\le F_{\lambda_0}(\beta^{(k)},\sigma^{(k)}),
+ \end{aligned}
+$$ {#eq-cd-mm-descent}
+by exact coefficient minimization and @eq-mm-descent. Since
+$F_{\lambda_0}\ge0$, the objective values converge. At $\sigma>0$,
+$R_\beta=R_\sigma=0$ implies global optimality by convexity.
 
-**Remark (Computational details).** We apply up to $B$ MM scale updates before each
-coefficient sweep, stopping the scale block earlier when its optimality
-tolerance is met. Numerical controls and experiment-specific settings
-are collected in Supplement S1.
+For the full cyclic scheme in exact arithmetic, every accumulation point
+is a global minimizer if the intermediate iterates remain in a compact set
+bounded away from zero scale and each scalar coefficient subproblem has
+a unique minimizer at every limiting intermediate state. Uniqueness of
+the joint minimizer then gives convergence of the sequence. We prove this
+conditional result in Supplement S9 [@tseng2001; @razaviyayn2013].
 
-The fixed-scale and concomitant implementations use the same coefficient
-updates. When a root lies within the current quadratic or linear segment,
-we obtain it without sorting the breakpoints. Both implementations can
-also take a Newton step on scale and the nonzero coefficients, provided that
-it decreases the objective. Supplement S2 gives these computational details.
-We use a dynamic working set, without strong-rule or safe screening.
-The optimized implementation visits all coordinates on its first sweep,
-then temporarily omits coordinates set to zero. A full score check
-reactivates any omitted coordinate violating its optimality condition.
-We perform this check every $c_\kappa=5$ sweeps by default, and also when
-coefficient changes are small or the iteration limit is reached.
-Termination requires a full check at the current scale. Algorithm 2 shows
-the version with a full check at every sweep.
-
-**Remark (Computational complexity).** A sweep over $m$ coordinates costs
-$O(mn\log n+Bn)$ for coefficient
-updates and $B$ scale updates, with an additional $O(np)$ for each full
-score check. Thus $O(np+mn\log n+Bn)$ is the cost of a sweep that includes
-such a check. The full checks retain a dependence on all $p$ predictors,
-even when the working set is small.
-
-The limiting LAD-lasso case in @eq-lad-boundary requires a different
-coefficient problem. At zero scale, the multiplication by $\sigma$ in
-@eq-rescaling is no longer valid. We therefore solve the boundary LAD-lasso
-linear program directly, as shown in Algorithm 4.
-
-An optimum of the boundary problem is not necessarily an optimum over both
-coefficients and scale. For a feasible joint dual vector $v$, we require
+At $\sigma=0$, we solve @eq-lad-boundary directly. A dual vector $v$
+satisfying
 $$
  \|v\|_\infty\le\rho,\qquad
  \|v\|_2^2\le2na,\qquad
  \|X^\top v/n\|_\infty\le\lambda_0.
 $$ {#eq-manuscript-15}
-Then $y^\top v/n$ is a lower bound for the joint optimum. We accept a
-zero-scale fit when its relative primal–dual gap is at most $\epsilon$.
-The Euclidean-norm constraint is essential, since it checks optimality with
-respect to scale as well as the LAD-lasso coefficient problem.
-
-Algorithm 2 calls this boundary computation when the scale update approaches
-zero or the positive-scale iterations do not meet the stopping tolerance.
-A boundary solution with a joint certificate is retained and the path
-continues. Without a certificate, we retain the candidate with the smaller
-primal objective and mark it approximate. At a subsequent penalty, an
-uncertified zero-scale start permits restarting the positive-scale
-iterations at $\sigma^{(0)}$. Supplement S3 gives the intercept conditions
-and numerical details. Thus the solver includes the limiting LAD-lasso
-case while distinguishing a certified joint solution from a boundary
-candidate.
+gives the joint lower bound $y^\top v/n$. For a boundary candidate
+$\beta^{\rm L}$, Algorithm 4 checks
+$$
+ \Delta_{\rm L}=
+ \frac{\left|F_{\lambda_0}(\beta^{\rm L},0)-y^\top v/n\right|}
+      {\max\{1,F_{\lambda_0}(\beta^{\rm L},0)\}}
+ \le\epsilon.
+$$ {#eq-boundary-gap}
+The Euclidean-norm constraint is required for this joint certificate.
+Supplement S3 gives the derivation, intercept extension and treatment of
+uncertified boundary candidates.
 
 # Computational assessment
 
 We first compare fixed-scale and concomitant coordinate descent on the
-simulation designs of `rome` [@kim2025exact]. We then compare three methods
-for solving the same concomitant objective. Finally, we compare coefficient
-estimation and prediction with adaptive Huber regression. The first two
-experiments concern computation at prescribed penalties. The last concerns
-statistical performance after tuning.
+simulation designs of `rome` [@kim2025exact], then compare solvers for the
+same concomitant objective. These comparisons use prescribed penalties.
+We subsequently assess estimation and prediction under adaptive-Huber
+simulation designs, with tuning where required.
 
-We fix the penalties in the computational comparisons of Sections 4.1 and
-4.2. These experiments measure the cost of fitting a prescribed path or
-solving the same objective, without selecting a predictive model. In the
-statistical comparisons of Sections 4.3 and 5, we select tuning parameters
-by cross-validation whenever the estimator has parameters to select.
-For concomitant fits, we fix $\rho$ and $a$ in advance. Jointly estimating
-$\sigma$ does not require an additional cross-validation step.
-
-For method $m$ and candidate setting $\theta$, we use the pooled validation
-mean squared error
+For comparisons requiring model selection, we minimize the pooled
+validation mean squared error
 $$
  \begin{aligned}
  \mathrm{CV}_m(\theta)
@@ -596,24 +536,11 @@ $$
  \widehat\theta_m&\in\arg\min_{\theta\in\Theta_m}\mathrm{CV}_m(\theta).
  \end{aligned}
 $$ {#eq-selection}
-Here $N_{\rm tr}$ is the number of observations available for training,
-$\mathcal V_k$ is validation fold $k$, and
-$\widehat\mu_{m,\theta}^{(-k)}$ is fitted using the remaining observations.
-Methods compared on the same dataset use the same folds. We use three
-folds in the Adaptive Huber examples and five in the real-data applications.
-We use only the training observations for centering, scaling and gene
-filtering.
-We also recalibrate data-dependent penalty and threshold grids within each
-fold, except when retaining the native Adaptive Huber software's full-sample
-grid construction in Section 4.3.2. Predictions are returned to the
-original response scale before evaluating @eq-selection. The setting
-$\theta$ identifies a grid position and, for Adaptive Huber, a threshold
-multiplier. After selection, we repeat preprocessing and calibration on
-all training observations and refit. Test responses do not enter this
-procedure. For the coordinate-descent fits, we select only settings
-$\theta\in\Theta_m$ for which every training-fold fit meets the numerical
-tolerances. Native Adaptive Huber uses its own CV stopping rule, with
-independent optimality checks of the selected full-sample fit (Supplement S11).
+Here $N_{\rm tr}$ is the training sample size, $\mathcal V_k$ is validation
+fold $k$, and $\widehat\mu_{m,\theta}^{(-k)}$ is the prediction function for
+method $m$ and candidate $\theta$, fitted to $(X^{(-k)},y^{(-k)})$ after
+excluding that fold. We specify the candidate sets, folds and evaluation
+criteria in each comparison.
 
 ## Comparison of fixed-scale and concomitant coordinate descent
 
@@ -661,12 +588,10 @@ The predictor rows are independent and follow one of four distributions:
 The generating variables in each construction are mutually independent.
 In the second and fourth designs, the common row-specific divisor induces
 multivariate $t_2$ and Cauchy dependence, respectively. We do not standardize
-the simulated predictors or fit an intercept. The original study uses
-100 replications per setting.
+the simulated predictors or fit an intercept.
 
 We compare Concomitant CD with Fixed-scale CD (Python) and Fixed-scale CD
-(R/C), the original `rome` [@kim2025exact] implementation. Each receives the
-same saved data and the same absolute penalty sequence. We evaluate the
+(R/C), the original `rome` [@kim2025exact] implementation. We fit all three methods to the same datasets using the same regularization path. We evaluate the
 entire prescribed path without CV or selection of one penalty. We define
 $$
  \Lambda_{\rm sim}=\frac1n\|X^\top\psi_{\delta_0}(y)\|_\infty,\qquad
@@ -680,8 +605,10 @@ This path follows the original experimental script.
 Fixed-scale CD (R/C) uses $\delta=\delta_0$. Fixed-scale CD (Python) uses
 $\rho=0.5$ and $\sigma=1$. Concomitant CD uses $\rho=0.5$,
 $a=a_{\rm G}(0.5)$ and $\sigma^{(0)}=1$. Both Python methods use the
-same coefficient routines and Newton steps.
-Supplement S3 gives the parameter conversion along the path.
+same coefficient routines. Supplement S3 gives the computational settings
+and parameter conversion along the path.
+
+![Huber CPU time along 100-penalty regularization paths on the four original simulation designs. The separately measured LAD-lasso boundary CPU time is excluded and reported in Supplement S3. Remaining time includes coefficient and scale updates, internal checks and path bookkeeping. Points and bars show means and standard deviations over ten independent datasets. Lines connect predictor dimensions only within each sample-size group. Open symbols identify settings containing an estimate outside the Python optimality tolerances. All 360 datasets are retained.](../analysis/outputs/paper-figures/rome-timing.pdf){#fig-rome width=100%}
 
 @fig-rome shows Huber CPU time along each regularization path, using
 one BLAS thread. We exclude LAD-lasso boundary computations and report
@@ -696,8 +623,8 @@ tolerances at every penalty on 333 and 316 of the 360 paths, respectively.
 Across all 36,000 penalties, 73 fixed-scale and 91 concomitant estimates
 fall outside these tolerances. Their computation remains included in the
 timings. Open symbols identify the affected settings. Supplement S3 gives
-independent bounds on objective error and an assessment of the original
-implementation.
+the exit reasons, independent bounds on objective error and an assessment
+of the original implementation.
 
 The comparison between the two Python methods assesses the cost of
 estimating scale within the same implementation. This cost includes changes
@@ -705,8 +632,6 @@ to the coefficient problems as scale evolves. The R/C comparison also
 reflects differences in implementation and stopping rules. We therefore
 interpret these timings as comparisons of path-fitting costs with the
 respective stopping rules.
-
-![Huber CPU time along 100-penalty regularization paths on the four original simulation designs. The separately measured LAD-lasso boundary CPU time is excluded and reported in Supplement S3. Remaining time includes coefficient and scale updates, internal checks and path bookkeeping. Points and bars show means and standard deviations over ten independent datasets. Open symbols identify settings containing an estimate outside the Python optimality tolerances. All 360 datasets are retained.](../analysis/outputs/paper-figures/rome-timing.pdf){#fig-rome width=100%}
 
 ## Comparison with path-following and Douglas–Rachford splitting
 
@@ -721,26 +646,22 @@ $$
  \Pr(S_j=1)=\Pr(S_j=-1)=\tfrac12,\qquad A_j\sim\mathrm{Unif}(1,2),
 $$ {#eq-manuscript-25}
 where signs, amplitudes, predictors, and errors are independent.
-Two independently generated datasets per setting and three timing repeats
-per dataset give six fits per method and setting. The trajectory example
-uses this same model with $n=80,p=40$.
+For each setting, we generate two independent datasets and repeat the timing
+three times for each method on each dataset.
 
 We compare Concomitant CD with path-following, building on
 Gaines, Kim and Zhou [-@gaines2018], and Douglas–Rachford (DR) splitting
-[@combettes2018; @combettes2020] for the same unconstrained objective
-@eq-concomitant. We use the implementations in the merged PR60 revision of `c-lasso`
-[@simpson2020]. Its concomitant Huber formulation, denoted R4, uses twice
-our Huber loss. The parameter conversion is
+[@combettes2020, Section 4] for the same unconstrained objective
+@eq-concomitant. We use `c-lasso` [@simpson2020] to solve the
+concomitant Huber problem (formulation R4 in `c-lasso`) without coefficient constraints. Its
+path-following implementation extends the method of @gaines2018 to joint
+scale estimation through a mean-shift representation. We set $\rho=1.345$
+and $a=1/2$ and omit the intercept. To match @eq-concomitant, we use
 $$
- \lambda_{\rm classo}=2n\lambda_0,\qquad e=2na.
+ \lambda_{\rm classo}=2n\lambda_0,\qquad e=2na,
 $$ {#eq-manuscript-26}
-We set $\rho=1.345$ and $a=1/2$, without an intercept or coefficient
-constraints. We use the modified path-following method implemented in
-`c-lasso` [@simpson2020], which allows for concomitant estimation through
-a mean-shift representation. This extension is provided by `c-lasso`,
-rather than the original algorithm of @gaines2018.
-Supplement S4 gives the source revision, implementation details and
-common optimality conditions.
+accounting for the loss normalization in `c-lasso`. Supplement S4 gives
+the DR parameters, implementation details and common optimality conditions.
 
 We fit each dataset at the common prescribed penalty
 $\lambda_0=0.6\Lambda_{\rm R4}$, without CV. Supplement S4 defines
@@ -749,27 +670,27 @@ common coefficient, scale and relative objective tolerances. We measure
 wall-clock computation time after constructing the model and its Gram
 matrix. Preparation and total costs are recorded separately.
 
-Concomitant CD and path-following meet the accuracy requirements in
-all 30 fits. DR meets them in 27 fits and reaches its 5000-iteration limit
-on one dataset in all three repeats. We compute the timing summaries from
-repetitions meeting the accuracy requirements for all three methods. At $n=200,p=400$, the median computation times
-are 2.99 ms for Concomitant CD, 124.43 ms for path-following, and
-4551.09 ms for DR (@fig-r4). These differences reflect both the methods
+![Wall-clock time for the same concomitant objective as $n$ (left) or $p$ (right) increases. Points show medians and bars show ranges over two datasets with three timing repetitions each. All fits meet the common accuracy requirements. Model and Gram-matrix construction are excluded.](../analysis/outputs/paper-figures/r4-scaling.pdf){#fig-r4 width=100% fig-pos="!htb"}
+
+All three methods meet the accuracy requirements in all 30 fits.
+We include every timing repetition in @fig-r4. At $n=200,p=400$, the
+median computation times are 3.09 ms for Concomitant CD, 154.96 ms for
+path-following, and 5453.41 ms for DR. These differences reflect both the methods
 and their implementations. The coordinate updates are compiled, whereas
 the `c-lasso` iterations execute in Python.
 
-![Wall-clock computation time for the same concomitant Huber objective as sample size (left) and the number of predictors (right) increase. Points show medians and bars show ranges over repetitions meeting the accuracy requirements for all three methods. Model and Gram-matrix construction are excluded. Supplement S4 gives the numerical settings.](../analysis/outputs/paper-figures/r4-scaling.pdf){#fig-r4 width=100%}
+In @fig-equivalence, we follow selected coefficients and scale for a
+full-rank dataset generated from the same model with $n=80$ and $p=40$.
 
-@fig-equivalence shows selected coefficients and scale for a full-rank
-$n=80,p=40$ example. The final coefficient differences from path-following are
+![Convergence of selected coefficients (top), scale and joint distance $\|\beta-\widehat\beta\|_2+|\sigma-\widehat\sigma|$ (bottom) to the path-following solution. Dotted lines indicate the reference estimates. Coefficient colors are consistent across the upper panels and distinct from method colors below. Iterations do not represent equal computation times.](../analysis/outputs/paper-figures/r4-trajectory.pdf){#fig-equivalence width=90% fig-pos="!htb"}
+
+The final coefficient differences from path-following are
 $5.0\times10^{-8}$ for Concomitant CD and $3.7\times10^{-9}$ for DR. Scale differences
 are $4.8\times10^{-8}$ and $7.3\times10^{-9}$. The iteration axes describe convergence within each method and do not
 compare computational cost.
 
-![Convergence to the path-following solution. The upper panels show three selected coefficients for Concomitant CD and Douglas–Rachford splitting. The lower panels show scale and joint distance $\|\beta-\widehat\beta\|_2+|\sigma-\widehat\sigma|$. Coefficient colors and line styles identify the same three coefficients in both upper panels and are independent of the method colors below. Dotted horizontal lines indicate the path-following estimates. Iterations have different computational costs in the two methods.](../analysis/outputs/paper-figures/r4-trajectory.pdf){#fig-equivalence width=100%}
-
 ~~~{=latex}
-\clearpage
+\FloatBarrier
 ~~~
 
 ## Comparison with adaptive Huber regression
@@ -813,24 +734,32 @@ against the known generative coefficients. No held-out sample is used
 for this coefficient-error comparison.
 
 Both Huber estimators use the same compiled Python coefficient updates.
-Thus the adaptive-Huber fit times describe this implementation of the
-estimator, rather than the paper's LAMM method or the R package.
+The adaptive-Huber fit times therefore concern our implementation of the
+stated estimator. We do not time the authors' unpenalized fitting routine.
 We report final-fit CPU time separately from threshold selection.
 Supplement S1 gives the numerical controls and timing repetitions.
 
 ~~~{=latex}
-\clearpage
+\FloatBarrier
 ~~~
 
 {{< include ../analysis/outputs/paper-figures/adaptive-example.qmd >}}
 
-: Low-dimensional comparison under the adaptive-Huber simulation design, using the threshold calibration of @sun2020adaptive. Coefficient errors are means with standard deviations in parentheses over ten independent datasets. CPU columns report medians across datasets, with threshold selection separate from final fitting. A dash indicates that the method requires no tuning. Both Huber methods use our compiled coefficient updates. {#tbl-adaptive-example tbl-colwidths="[27,18,25,15,15]"}
+: Low-dimensional comparison under the adaptive-Huber simulation design, using the threshold calibration of @sun2020adaptive. Coefficient errors are means with standard deviations in parentheses over ten independent datasets. CPU columns report medians across datasets, with threshold selection separate from final fitting. A dash indicates that the method requires no tuning. Both Huber methods use our compiled coefficient updates. Supplement S12 gives medians and quartiles. {#tbl-adaptive-example tbl-colwidths="[27,18,25,15,15]"}
 
-The two threshold rules define different estimators, so agreement of their
-coefficients is not expected. We compare their coefficient errors and
-computation times. The adaptive threshold $\tau$ controls robustification
-and is not an estimate of the concomitant scale. In particular, we do not
-interpret $\tau/1.345$ as a noise-scale estimate.
+The response-based calibration in @eq-manuscript-30 is sensitive to the
+error distribution. For $t_{1.5}$ errors, the population response variance
+is infinite. For the log-normal errors, a few large observations can
+dominate its empirical estimate and give large candidate thresholds.
+The selected adaptive thresholds exceed $\rho\widehat\sigma$ for
+Concomitant CD in every replication. Cross-validation also uses squared
+validation residuals, so large observations affect both the candidate
+thresholds and their selection. We interpret the coefficient errors in
+@tbl-adaptive-example in light of these calibration choices.
+
+The adaptive threshold $\tau$ controls robustification and is not an
+estimate of the concomitant scale. In particular, we do not interpret
+$\tau/1.345$ as a noise-scale estimate.
 
 Supplement S8 compares the adaptive-threshold software with a matched
 perspective adaptation on a sparse regression example.
@@ -877,7 +806,8 @@ within each training fold. Both methods use the same folds. The Adaptive
 Huber software defaults differ from the tuning prescription in Section 6.1
 of @sun2020adaptive.
 
-For $n_{\rm test}=1000$ independent test observations, we report
+We refit the selected models on all $n=500$ observations. For
+$n_{\rm test}=1000$ independent test observations, we report
 $$
  E_\beta=\|\widehat\beta-\beta_0^{\rm HD}\|_2,\qquad
  E_{\rm pred}=\frac1{n_{\rm test}}
@@ -894,42 +824,46 @@ CPU time. Supplement S11 gives the timing protocol and optimality checks.
 
 {{< include ../analysis/outputs/paper-figures/adaptive-highdim.qmd >}}
 
-: High-dimensional comparison under the sparse regression design of @sun2020adaptive. Errors and support sizes are means with standard deviations over ten replications. CPU times are medians. Selection includes calibration, CV and an initial refit. Native selection times are retained from the verified earlier run. Both methods' final-fit times and Concomitant CD selection times are recomputed. {#tbl-adaptive-highdim tbl-colwidths="[25,19,18,14,12,12]"}
+: High-dimensional comparison under the sparse regression design of @sun2020adaptive. Errors and support sizes are means with standard deviations over ten replications. CPU times are medians. Selection includes calibration, CV and an initial refit. Native selection times are retained from the verified earlier run. Final-fit times for both methods and selection times for Concomitant CD are measured in the reported experiments. Supplement S12 gives medians and quartiles. {#tbl-adaptive-highdim tbl-colwidths="[25,19,18,14,12,12]"}
 
 We recover all three nonzero population coefficients with both methods in
 every replication. Coefficient and prediction errors are similar, with
 slightly smaller means for Concomitant CD. Concomitant CD selects fewer
 additional variables on average and requires less time for the final fit.
-The selection times reflect different searches over penalties and
-thresholds and do not isolate the cost of the coefficient updates.
-All selected fits satisfy the stated optimality requirements.
+The median support sizes are 4 for Concomitant CD and 15.5 for Adaptive
+Huber. One Concomitant CD fit selects 111 variables, which explains the
+large standard deviation in @tbl-adaptive-highdim. Supplement S12 gives
+the quartiles and ranges. All selected fits satisfy the stated optimality
+requirements.
+
+Model selection is much more expensive than one fit at the selected
+penalty. Weakly penalized CV fits can require many sweeps or LAD-lasso
+computations, even when the selected model is sparse. The selection times
+include these fits and the methods' calibration procedures. Supplement S11
+gives the computational details.
 
 # Real-data applications
 
-We divide each dataset into outer training and test observations. Within
-the training sample, we select penalties by five-fold CV using
-@eq-selection, then refit before evaluating held-out prediction.
-Each method has its own null-model penalty, recomputed after preprocessing
-within each fold. We retain the same relative grid positions across folds.
-For riboflavin, we separately compare Concomitant CD and AMP at a common
-penalty after selecting the predictive models independently of AMP.
+We use glass spectra and bacterial gene expression to examine how joint
+scale estimation affects prediction and variable selection. We compare
+Fixed-scale CD (Python) and Concomitant CD, select their penalties by
+five-fold CV within the training sample, and evaluate prediction on held-out
+observations. Supplement S5 gives the preprocessing and fitting procedures.
 
 ## Glass spectra
 
-We first compare prediction and variable selection on glass spectra.
-The archaeological glass data used in the `rome` [@kim2025exact] application contain
-$n=180$ observations and $p=486$ spectral measurements at frequencies
-15–500. The response is PbO concentration. We use ten random training/test
+We first predict PbO concentration from glass spectra and examine which
+spectral measurements enter the selected models. The archaeological glass
+data used in the `rome` [@kim2025exact] application contain $n=180$
+observations and $p=486$ spectral measurements at frequencies 15–500. We use ten random training/test
 splits, with $N_{\rm tr}=120$ training observations and 60 test observations
 in each split.
 
-Within each training sample, we center predictors and response and divide
-them by their population standard deviations. Validation and test
-observations use the corresponding training transformations. We compare
-Fixed-scale CD (Python), with $\sigma=1$ on this transformed scale, and
-Concomitant CD, with $a=a_{\rm G}(1.345)$. Both use $\rho=1.345$, an
-unpenalized fitted intercept and an $\ell_1$ penalty. This is a lasso
-adaptation of the original application, which used elastic-net mixing 0.3.
+We standardize predictors and response using the training observations.
+Both methods use $\rho=1.345$, an unpenalized intercept and an $\ell_1$
+penalty. Fixed-scale CD uses $\sigma=1$ on the standardized scale, and
+Concomitant CD uses $a=a_{\rm G}(1.345)$. This is a lasso adaptation of the
+original application, which used elastic-net mixing 0.3.
 
 For method $m$ and training fold $k$, we use the 50-penalty grid
 $$
@@ -949,19 +883,19 @@ Supplement S5 gives the null-model penalties and prediction plots.
 
 {{< include ../analysis/outputs/paper-figures/prediction-results.qmd >}}
 
-: Prediction on the glass data. Entries are means with standard deviations in parentheses over ten training/test splits. Test MSE is divided by the training response variance. {#tbl-real}
+: Prediction on the glass data. Entries are means with standard deviations in parentheses over ten training/test splits. Test MSE is divided by the training response variance. Supplement S12 gives medians and quartiles. {#tbl-real}
 
 The prediction errors are similar, with Concomitant CD selecting more
-coefficients on average. All selected fits satisfy the optimality tolerances.
-One penalty in one Concomitant CD cross-validation path does not meet the
-tolerance and is excluded from selection. All final glass fits have positive
-scale.
+coefficients on average. All selected fits satisfy the optimality tolerances,
+and all final glass fits have positive scale. Supplement S5 documents the
+two excluded CV penalties.
 
 ## *B. subtilis* riboflavin data
 
-We next compare prediction on riboflavin data and examine agreement between
-Concomitant CD and AMP at a common penalty. The riboflavin benchmark has $n=71$ strains of *Bacillus subtilis* and
-$p=4088$ gene-expression predictors. Both gene expression and the response,
+We next predict riboflavin production from gene expression and compare
+the genes selected at fixed and jointly estimated scale. We also examine
+agreement with AMP at a common penalty. The riboflavin benchmark has
+$n=71$ strains of *Bacillus subtilis* and $p=4088$ gene-expression predictors. Both gene expression and the response,
 riboflavin production, are log-transformed.
 The genome-array measurements originate from the experimental platform of
 @lee2001. The data were provided by DSM and introduced as a public
@@ -973,8 +907,8 @@ and empirical Bayes regression [@bar2020].
 We use one split with $N_{\rm tr}=57$ training strains and 14 held-out
 strains. Within each training sample, we retain 500 genes using the
 correlation filter of @perspectiveamp, then center and scale the predictors
-and response. We repeat filtering and standardization within each CV
-training fold. Supplement S5 gives the filter and transformations.
+and response. We repeat these steps within each CV training fold. Supplement S5 gives
+the filter and transformations.
 
 We compare Fixed-scale CD (Python) and Concomitant CD, with
 $\rho=1.345$ and $a=a_{\rm G}(1.345)$. Fixed-scale CD (Python) uses
@@ -989,16 +923,27 @@ $$ {#eq-riboflavin-cv-grid}
 Here $\Lambda_{m,k}^{\rm rib}$ is the method's null-model penalty on the
 training fold. Supplement S5 gives the common set $\mathcal Q$. We select
 $q$ separately for each method by five-fold CV using @eq-selection.
-Both CV curves have interior minima.
-We refit the selected models on all 57 training strains. AMP convergence
-does not enter model selection.
+We refit the selected models on all 57 training strains, independently
+of AMP convergence.
 
-We evaluate test MSE divided by the training response variance, test $R^2$,
-and the number of selected genes. Both selected fits meet their coefficient
-optimality tolerances, and the concomitant fit meets its scale tolerance.
+For held-out observations $\mathcal T$, we define
+$$
+ \begin{aligned}
+ \mathrm{NMSE}_{\rm test}
+ &=\frac{\sum_{i\in\mathcal T}(y_i-\widehat y_i)^2}
+          {|\mathcal T|s_{\rm tr}^2},\\
+ R_{\rm test}^2
+ &=1-\frac{\sum_{i\in\mathcal T}(y_i-\widehat y_i)^2}
+              {\sum_{i\in\mathcal T}(y_i-\overline y_{\mathcal T})^2}.
+ \end{aligned}
+$$ {#eq-riboflavin-test-metrics}
+Here $s_{\rm tr}^2$ is the outer training response sample variance and
+$\overline y_{\mathcal T}$ is the held-out response mean. We also report
+the number of selected genes. Both selected fits meet the optimality
+tolerances.
 
 ~~~{=latex}
-\clearpage
+\FloatBarrier
 ~~~
 
 {{< include ../analysis/outputs/paper-figures/riboflavin-results.qmd >}}
@@ -1008,98 +953,109 @@ optimality tolerances, and the concomitant fit meets its scale tolerance.
 ![Riboflavin analysis after training-only correlation filtering. Panel (a) shows cross-validation error with bands showing one standard error and vertical lines at the selected penalties. All 121 grid positions have accurate fits in every fold, including zero-scale solutions. Panel (b) shows the ten largest coefficients in absolute value among the 22 genes selected by Concomitant CD. Panels (c) and (d) show training and held-out predictions. AMP does not enter penalty selection.](../analysis/outputs/paper-figures/riboflavin.pdf){#fig-riboflavin width=100%}
 
 The held-out $R^2$ is 0.547 for Fixed-scale CD (Python) and 0.491 for
-Concomitant CD. Their normalized test MSEs are 1.015 and 1.142. Fixed-scale
-CD predicts slightly better on this split, while Concomitant CD selects
-fewer genes, with 22 nonzero coefficients compared with 32. These values describe one held-out split after
+Concomitant CD. Their normalized test MSEs are 1.015 and 1.142, with the
+different denominators defined in @eq-riboflavin-test-metrics. Both CV
+curves have interior minima. Fixed-scale CD predicts slightly better on
+this split, while Concomitant CD selects fewer genes, with 22 nonzero
+coefficients compared with 32. These values describe one held-out split after
 correlation filtering. The selected genes include SPOIISA, also reported by @bar2020.
 The fitted genes and predictions differ from analyses using
 the complete set of 4088 predictors. We therefore use the earlier studies
 to place the application in context rather than to rank prediction errors
 across different data splits and preprocessing choices.
 
-**Numerical comparison with AMP.** We use the revised penalty-based AMP
-routine [@perspectiveamp], which recovers scale from its fitted support
-without a target support supplied by CD. At the CV-selected concomitant
-penalty, AMP overflows from zero initialization. We retain a separate common-penalty example at
-$\lambda_0=0.34316$, where both methods select eight genes. Their maximum
-coefficient difference is $3.90\times10^{-9}$ and their scale difference
-is $6.16\times10^{-9}$. Supplement S5 gives the normalization, computation
+We also solve the concomitant problem with the penalty-based AMP method
+of @perspectiveamp. At the CV-selected penalty, AMP overflows from
+zero initialization. We retain a separate common-penalty example at
+$\lambda_0=0.61780\Lambda_{\rm joint}^{\rm rib}=0.34316$, where
+$\Lambda_{\rm joint}^{\rm rib}$ is the full-training null-model penalty
+and both methods select eight genes. Their maximum
+coefficient difference is $4.23\times10^{-9}$ and their scale difference
+is $8.58\times10^{-9}$. Supplement S5 gives the normalization, computation
 times and AMP settings. This example assesses solution agreement and does not determine
 the models used for prediction.
 
 # Discussion
 
-The main computational observation is that the perspective formulation
-preserves the scalar Huber structure used by `rome` [@kim2025exact]. Joint scale estimation
-therefore requires a scale update and a corresponding change in the
-threshold and coefficient penalty, while retaining exact coefficient
-minimization. The concomitant criterion originates in robust scale estimation
-[@huber1981], with sparse extensions in @owen2006 and
-Lambert-Lacroix and Zwald [-@lambert2011; -@lambert2016]. Its perspective
-formulation is developed by Combettes and Müller
-[-@combettes2018; -@combettes2020]. The contribution here is this extension of coordinate
-descent and its treatment of the LAD-lasso boundary.
+We have extended the exact coordinate descent method of `rome`
+[@kim2025exact] to sparse concomitant Huber regression under the convex
+perspective formulation of Combettes and Müller
+[-@combettes2018; -@combettes2020]. The method combines exact coefficient
+updates with an explicit MM update for scale and includes the limiting
+LAD-lasso problem at zero scale. We establish descent, give conditions for
+positive-scale convergence, and verify joint optimality at the boundary
+through a primal–dual certificate. The Python implementation provides
+both fixed-scale and concomitant estimation.
 
-The fixed-scale Python implementation allows us to assess the cost of estimating
-scale within the same implementation. That cost depends on the number of
-coefficient sweeps and the conditioning of the design, as well as the scale
-update itself. The original `rome` [@kim2025exact] comparison and the comparison with
-existing concomitant solvers answer different computational questions.
-Neither supports a universal speed advantage, and the latter also reflects
-the use of compiled coordinate routines. The observed reductions in
-prepared computation time nevertheless make coordinate descent a useful
-option for the unconstrained sparse problem considered here.
+The simulations on the original `rome` [@kim2025exact] designs show that
+the cost of estimating scale depends on the entire regularization path.
+The MM update requires only a pass over the residuals, but changing scale
+also changes the coefficient problems and can increase the number of
+sweeps. At weak penalties, LAD-lasso computations can account for much of
+the path time. The fixed-scale Python implementation allows us to assess
+these costs using the same coefficient routines. Comparisons with the
+original R/C implementation additionally depend on its screening and
+stopping rules. We retain fits outside tolerance in the timing summaries,
+so the reported times must be read together with the accuracy assessment.
 
-An exact solution of each scale subproblem is not required for descent.
-The residuals change during the following coefficient sweep, so solving the
-preceding scale equation to high accuracy need not accelerate the joint
-fit. We favor MM because its update is explicit and inexpensive. Direct
-scale minimization and joint-proximal splitting offer alternatives, but our
-comparisons give no reason to expect one scale update to dominate across
-all designs.
+In the unconstrained R4 comparisons, Concomitant CD gives shorter solve
+times than path-following and Douglas–Rachford splitting at the common
+accuracy requirements. The trajectory example also shows agreement of
+both coefficients and scale. These results concern computation after model
+preparation and include the benefit of compiled coordinate routines.
+The small number of independent datasets limits conclusions about how
+the timing differences vary across regression problems.
 
-The distinction between scale estimation and adaptive robustification is
-statistical as well as computational. With $a=a_{\rm G}(\rho)$, the
-concomitant scale is calibrated to Gaussian noise. For other error laws,
-it estimates a scale functional that need not equal the standard deviation.
-Adaptive Huber regression chooses its threshold to balance robustness and
-estimation bias under moment assumptions [@sun2020adaptive]. In the
-$t_{1.5}$ example, we use the software's residual-MAD grid and CV,
-rather than the general standard-deviation-based tuning prescription.
-The comparison therefore concerns these specified calibrations and does
-not establish an ordering of the estimators. Neither approach addresses predictor
-leverage through a bounded residual score alone.
+The comparisons with adaptive Huber regression illustrate the importance
+of threshold calibration. Concomitant CD gives smaller coefficient errors
+in the low-dimensional heavy-tailed examples. In high dimensions, the
+coefficient and prediction errors are similar, while Concomitant CD
+usually selects fewer additional variables. The low-dimensional adaptive
+thresholds depend on the response variance, whose empirical estimate is
+sensitive to large observations. The high-dimensional comparison instead
+uses the software's residual-MAD grid. These choices matter when
+interpreting the differences in estimation error. Adaptive Huber regression
+calibrates its threshold to control estimation error under moment
+assumptions [@sun2020adaptive], whereas the concomitant criterion estimates
+a scale functional determined by $a$ and $\rho$ [@huber1981; @lambert2011].
+Gaussian calibration does not make this functional an error standard
+deviation under other distributions. Both approaches also remain
+sensitive to predictor leverage through the regression score.
 
-The LAD-lasso limit is part of the estimator and must also be part of its
-computation. A positive scale need not be imposed to keep the algorithm
-running. When the optimum is on the boundary, the closed perspective gives
-a well-defined sparse LAD fit, which we compute and certify directly.
-The resulting zero scale should not be interpreted as a positive estimate
-of residual noise. Nor is solving LAD-lasso alone sufficient to establish
-joint optimality, because the scale condition still depends on $a$.
+On glass and the reported riboflavin split, fixed-scale CD gives lower
+test errors. Concomitant CD selects more coefficients on glass and fewer
+genes on riboflavin. Joint scale estimation therefore changes the selected
+model without necessarily improving prediction. On riboflavin, we select
+the predictive models independently of AMP convergence. The separate
+common-penalty comparison gives agreement with AMP where both methods
+converge, although AMP fails from zero initialization at the CV-selected
+concomitant penalty.
 
-This extension matters along weakly penalized paths, especially when $p>n$
-and interpolation is possible. It also introduces a computational cost
-that is distinct from the Huber coordinate and MM updates. The separate
-Huber and LAD timings show that boundary linear programs can dominate a
-path even when the positive-scale fits are inexpensive. Faster boundary
-computation and reuse of valid dual certificates are therefore natural
-ways to improve the full path solver.
+We use MM as the default scale update because it is explicit and preserves
+descent. Direct scalar minimization gives similar path times in the paired
+comparison and remains a useful alternative. Joint-proximal splitting
+requires more work on the small validation examples. These findings
+suggest that further speed improvements should address coefficient sweeps
+and boundary computation as well as the scale update. In particular,
+repeated LAD-lasso linear programs can dominate a path. Reusing boundary
+solutions and dual information at successive penalties, with a new joint
+certificate at each penalty, could reduce this cost. Extending the
+convergence analysis to zero-scale limits and nonunique coefficient
+solutions is another open question.
 
-**Grouped scales.** The perspective formulation also accommodates known
-groups of observations with different scales [@combettes2020]. We partition
-the observations into disjoint groups $I_1,\ldots,I_G$, with
-$n_g=|I_g|$, and write
+The perspective formulation also permits known groups of observations
+with different scales [@combettes2020]. We partition the observations into disjoint groups
+$I_1,\ldots,I_G$, with $n_g=|I_g|$, and write
 $$
- y_i=x_i^\top\beta_0+\sigma_{g(i)}^0\varepsilon_i,
+ y_i=X_i^\top\beta_0+\sigma_{g(i)}^0\varepsilon_i,
  \qquad i\in I_{g(i)}.
 $$ {#eq-grouped-model}
-For a common calibration constant $a$, we consider
+Here $g(i)$ is the group containing observation $i$. For a common calibration constant $a$, we consider
 $$
  \min_{\beta,\,\boldsymbol\sigma\geq0}
  \frac1n\sum_{g=1}^G
  \left\{\sum_{i\in I_g}\sigma_g
- h_\rho\!\left(\frac{y_i-x_i^\top\beta}{\sigma_g}\right)
+ h_\rho\!\left(\frac{y_i-X_i^\top\beta}{\sigma_g}\right)
  +n_ga\sigma_g\right\}+\lambda_0\|\beta\|_1,
 $$ {#eq-grouped-objective}
 where we use the closed perspective at zero scale. For positive scales,
@@ -1110,13 +1066,20 @@ $$
  \psi_\rho\!\left(\frac{r_i^{(t+1)}}{\sigma_g^{(t)}}\right)^2
  \right\}^{1/2},\qquad g=1,\ldots,G.
 $$ {#eq-grouped-mm}
-These updates require one pass over the residuals in total. The coefficient
-subproblem remains piecewise quadratic, with observation-specific thresholds
-$\rho\sigma_{g(i)}$ and quadratic weights $1/\sigma_{g(i)}$. We would therefore
-extend the exact coordinate subroutine to weighted Huber losses. A group
-with zero scale contributes a LAD loss while other groups may retain
-positive scales. This requires a corresponding extension of the boundary
-certificate. We leave this extension of the implementation to future work.
+The group updates together require one pass over the residuals. The
+coefficient subproblem remains piecewise quadratic, with thresholds
+$\rho\sigma_{g(i)}$ and quadratic weights $1/\sigma_{g(i)}$. This suggests
+an extension of the exact coordinate subroutine to weighted Huber losses.
+The boundary treatment must also allow some groups to have zero scale
+while others retain positive scales. We leave this extension of the
+implementation and its joint certificate to future work.
+
+We provide the fixed-scale and concomitant estimators through
+`FastHuberCD` in [rome-py](https://github.com/muellsen/rome-py), together
+with the analysis scripts and source records. A frozen results archive
+supports regeneration of the figures and tables without refitting.
+The AMP source is not redistributed, so rerunning that solver comparison
+requires the supplied implementation described in Supplement S5.
 
 # References
 

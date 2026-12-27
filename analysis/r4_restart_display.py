@@ -6,7 +6,7 @@ import paper_figures as figures
 from pipeline import ROOT, OUT, capture, save, verify
 sys.path.insert(0, str(ROOT/'src'))
 
-SOURCE = OUT/'r4-restart-validated'
+SOURCE = OUT/'r4-dr-budget-revision'
 DEST = OUT/'r4-restart-display'
 CONFIG = dict(errorbar_lower_padding=.7, mad_normal_constant=.67448975,
               initial_scale_minimum=1e-6, comparison_tolerance=1e-13,
@@ -14,7 +14,7 @@ CONFIG = dict(errorbar_lower_padding=.7, mad_normal_constant=.67448975,
 
 
 def main():
-    dependencies = ['analysis/r4_restart_revision.py', 'analysis/revision_r4_pr60.py',
+    dependencies = ['analysis/r4_dr_budget_revision.py', 'analysis/r4_restart_revision.py', 'analysis/revision_r4_pr60.py',
         'analysis/classo_pr60.py', 'sources/classo-pr60.json',
         *['src/concomitant_huber/'+name+'.py' for name in
           ('restart_safe', 'restart_diagnostics', 'optimized', 'scale_updates', 'solver',
@@ -27,8 +27,8 @@ def main():
     DEST.mkdir(exist_ok=True)
     figures.DEST = DEST
     old_read, old_arrays, old_export = figures.read, figures.arrays, figures.export
-    figures.read = lambda path: old_read(path.replace('revision-r4-pr60/', 'r4-restart-validated/', 1))
-    figures.arrays = lambda path: old_arrays(path.replace('revision-r4-pr60/', 'r4-restart-validated/', 1))
+    figures.read = lambda path: old_read(path.replace('revision-r4-pr60/', 'r4-dr-budget-revision/', 1))
+    figures.arrays = lambda path: old_arrays(path.replace('revision-r4-pr60/', 'r4-dr-budget-revision/', 1))
 
     def export(fig, name):
         if name == 'r4-scaling':

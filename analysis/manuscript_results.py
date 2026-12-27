@@ -6,7 +6,7 @@ from pipeline import ROOT,OUT,digest,verify
 ALIASES={
  'figure1-complete/':'figure1-restart-revision/',
  'revision-r4-pr60/results.qmd':'r4-restart-display/results.qmd',
- 'revision-r4-pr60/':'r4-restart-validated/',
+ 'revision-r4-pr60/':'r4-dr-budget-revision/',
  'optimized-real/':'glass-restart-revision/',
  'riboflavin-prediction-refined/':'riboflavin-prediction-restart/',
  'native-adaptive-comparison/':'adaptive-restart-revision/',
@@ -35,7 +35,7 @@ CHECKS.update({
  'figure1-restart-revision/provenance.json':['analysis/figure1_restart_revision.py',
     'analysis/figure1_complete.py','analysis/revision_rome_reference.R',
     *['src/concomitant_huber/'+s+'.py' for s in ('restart_safe','qualified_path','optimized','scale_solver','scale_updates','boundary','solver')]],
- 'r4-restart-validated/provenance.json':['analysis/r4_restart_revision.py',
+ 'r4-dr-budget-revision/provenance.json':['analysis/r4_dr_budget_revision.py','analysis/r4_restart_revision.py',
     'analysis/revision_r4_pr60.py','analysis/classo_pr60.py','sources/classo-pr60.json',
     *['src/concomitant_huber/'+s+'.py' for s in ('restart_safe','restart_diagnostics','optimized','scale_updates','solver','fast_estimator','elastic_net')]],
  'figure1-restart-revision/accuracy.provenance.json':['analysis/figure1_accuracy.py'],

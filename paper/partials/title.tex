@@ -1,0 +1,6 @@
+$if(title)$
+\title{$title$$if(thanks)$\thanks{$thanks$}$endif$}
+$endif$
+\author{$for(by-author)$$it.name.literal$\\[0.4em]
+$for(it.affiliations)$\small $it.name$$sep$\\$endfor$$sep$ \and $endfor$}
+\date{$date$}
